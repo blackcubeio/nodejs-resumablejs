@@ -7,13 +7,15 @@ assembled in `@bltmp/<clean name>` and the chunks disappear.
 The package gives the services of the routes, not the routes: the application keeps its controllers, their paths, their
 guards and their validation.
 
+Documentation: [docs/](docs/index.md) for developers, [llm-doc/](llm-doc/index.md) for LLMs.
+
 ## Installation
 
 ```bash
 npm install @blackcube/nestjs-resumablejs
 ```
 
-Peer dependencies: `@blackcube/nestjs-fileprovider` `^1.0.0-rc1` — its global `FileProviderModule` imported in the root
+Peer dependencies: `@blackcube/nestjs-fileprovider` `^1.0.0` — its global `FileProviderModule` imported in the root
 module —, `@nestjs/common` `^12.1.3`.
 
 ## The routes
@@ -62,7 +64,7 @@ export class UploadsController {
 export class UploadsModule {}
 ```
 
-On the client, `bleet-upload` (`@blackcube/aurelia-bridge-resumablejs`): its `endpoint` is the route of the test and the
+On the client, `blak-upload` (`@blackcube/aurelia-bridge-resumablejs`): its `endpoint` is the route of the test and the
 upload, its `delete-endpoint` carries `__name__`, replaced by the full name.
 
 | | |
@@ -75,9 +77,21 @@ upload, its `delete-endpoint` carries `__name__`, replaced by the full name.
 
 Not in the port: the preview (`getPreview`, the thumbnails).
 
+## Related packages
+
+| Package | |
+|---|---|
+| [`blackcube/resumable`](https://packagist.org/packages/blackcube/resumable) ([GitHub](https://github.com/blackcubeio/resumable)) | the PHP original: the same chunks, the same names, the same answers, and the preview |
+| [`@blackcube/nestjs-fileprovider`](https://www.npmjs.com/package/@blackcube/nestjs-fileprovider) ([GitHub](https://github.com/blackcubeio/nestjs-fileprovider)) | the storage: the temporary system `@bltmp`, local or S3 |
+| [`@blackcube/aurelia-bridge-resumablejs`](https://www.npmjs.com/package/@blackcube/aurelia-bridge-resumablejs) ([GitHub](https://github.com/blackcubeio/aurelia-bridge-resumablejs)) | the Aurelia 2 client: `blak-upload` sends the chunks with Resumable.js and reads `finalFilename` |
+
 ## Scripts
 
 ```bash
 npm run build   # dist/: CommonJS, ES module, declarations
 npm test        # a real FileProvider on two local folders in a temporary folder, no mock
 ```
+
+## License
+
+BSD-3-Clause — see [LICENSE.md](LICENSE.md).
