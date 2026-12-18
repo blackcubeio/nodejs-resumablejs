@@ -1,30 +1,45 @@
-# @blackcube/nestjs-resumablejs
+# @blackcube/nodejs-resumablejs
 
-NestJS port of resumable (`blackcube/resumable`, PHP): the server side of Resumable.js, on the temporary storage of
-`@blackcube/nestjs-fileprovider`. The chunks land in `@bltmp/<identifier>/`; once they are all there, the file is
-assembled in `@bltmp/<clean name>` and the chunks disappear.
+Node port of resumable (`blackcube/resumable`, PHP): the server side of Resumable.js, on the temporary storage of
+`@blackcube/nodejs-fileprovider`. The chunks land in `@bltmp/<identifier>/`; once they are all there, the file is
+assembled in `@bltmp/<clean name>` and the chunks disappear. No framework.
 
-The package gives the services of the routes, not the routes: the application keeps its controllers, their paths, their
-guards and their validation.
+The package gives the service of the routes, not the routes: the application keeps its server, its paths, its guards
+and its validation.
 
 Documentation: [docs/](docs/index.md) for developers, [llm-doc/](llm-doc/index.md) for LLMs.
 
 ## Installation
 
 ```bash
-npm install @blackcube/nestjs-resumablejs
+npm install @blackcube/nodejs-resumablejs @blackcube/nodejs-fileprovider
 ```
 
-Peer dependencies: `@blackcube/nestjs-fileprovider` `^1.0.0` — its global `FileProviderModule` imported in the root
-module —, `@nestjs/common` `^12.1.3`.
+Peer dependency: `@blackcube/nodejs-fileprovider` `^1.0.0`.
 
-## The routes
-
-Import `ResumableModule` in the module of the upload controller. `UploadChunk` is the application's validated input,
-with the four `resumable*` fields of `IResumableChunk`.
+## Quickstart
 
 ```typescript
-import { type IResumableChunkResult, ResumableModule, ResumableService } from '@blackcube/nestjs-resumablejs';
+import { FileProvider, FilesystemType } from '@blackcube/nodejs-fileprovider';
+import { ResumableService } from '@blackcube/nodejs-resumablejs';
+
+const fileProvider = new FileProvider({
+    filesystems: {
+        '@blfs': { type: FilesystemType.LOCAL, path: '/srv/app/files' },
+        '@bltmp': { type: FilesystemType.LOCAL, path: '/srv/app/tmp' },
+    },
+});
+const resumableService = new ResumableService(fileProvider);
+```
+
+## The routes, under NestJS
+
+The application provides the `FileProvider` and the `ResumableService`, and turns a `ResumableError` into a 403.
+`UploadChunk` is its validated input, with the four `resumable*` fields of `IResumableChunk`.
+
+```typescript
+import { FileProvider, FilesystemType } from '@blackcube/nodejs-fileprovider';
+import { type IResumableChunkResult, ResumableError, ResumableService } from '@blackcube/nodejs-resumablejs';
 
 @Controller('uploads')
 export class UploadsController {
@@ -48,21 +63,54 @@ export class UploadsController {
     /** The full name, `@bltmp/…`: 403 outside the temporary storage. */
     @Delete(':name')
     @HttpCode(HttpStatus.NO_CONTENT)
-    delete(@Param('name') name: string): Promise<void> {
-        return this.resumableService.deleteTmpFile(name);
+    async delete(@Param('name') name: string): Promise<void> {
+        try {
+            await this.resumableService.deleteTmpFile(name);
+        } catch (error: unknown) {
+            let raised = error;
+
+            if (error instanceof ResumableError) {
+                raised = new ForbiddenException(error.message);
+            }
+
+            throw raised;
+        }
     }
 }
 
 @Module({
-    imports: [
-        ResumableModule,
-    ],
     controllers: [
         UploadsController,
+    ],
+    providers: [
+        {
+            provide: FileProvider,
+            useFactory: (): FileProvider => new FileProvider({
+                filesystems: {
+                    '@blfs': {
+                        type: FilesystemType.LOCAL,
+                        path: '/srv/app/files',
+                    },
+                    '@bltmp': {
+                        type: FilesystemType.LOCAL,
+                        path: '/srv/app/tmp',
+                    },
+                },
+            }),
+        },
+        {
+            provide: ResumableService,
+            useFactory: (fileProvider: FileProvider): ResumableService => new ResumableService(fileProvider),
+            inject: [
+                FileProvider,
+            ],
+        },
     ],
 })
 export class UploadsModule {}
 ```
+
+An application that already provides its `FileProvider` keeps that one: only the `ResumableService` provider is added.
 
 On the client, `blak-upload` (`@blackcube/aurelia-bridge-resumablejs`): its `endpoint` is the route of the test and the
 upload, its `delete-endpoint` carries `__name__`, replaced by the full name.
@@ -71,7 +119,7 @@ upload, its `delete-endpoint` carries `__name__`, replaced by the full name.
 |---|---|
 | `handleTestChunk(chunk)` | the `GET` of Resumable: `true` when the chunk is already there — 200 —, `false` otherwise — 204 |
 | `handleUploadChunk(chunk, contents)` | the `POST`: the chunk saved when missing, the file assembled when the last one arrives — `{ complete, finalFilename }` |
-| `deleteTmpFile(name)` | `@bltmp/<name>` deleted, no error when already gone; a `ForbiddenException` for another alias, a sub-folder or a climb |
+| `deleteTmpFile(name)` | `@bltmp/<name>` deleted, no error when already gone; a `ResumableError` for another alias, a sub-folder or a climb |
 | `saveChunk`, `chunkExists`, `isComplete`, `assemble` | the steps, for a file received in one piece: `saveChunk(identifier, name, 1, buffer)`, then `assemble(identifier, name)` — the name cleaned first |
 | `cleanFilename(name)` | the directory climbs removed, everything but letters, digits, `_`, `-` and `.` replaced by `_` |
 
@@ -82,7 +130,7 @@ Not in the port: the preview (`getPreview`, the thumbnails).
 | Package | |
 |---|---|
 | [`blackcube/resumable`](https://packagist.org/packages/blackcube/resumable) ([GitHub](https://github.com/blackcubeio/resumable)) | the PHP original: the same chunks, the same names, the same answers, and the preview |
-| [`@blackcube/nestjs-fileprovider`](https://www.npmjs.com/package/@blackcube/nestjs-fileprovider) ([GitHub](https://github.com/blackcubeio/nestjs-fileprovider)) | the storage: the temporary system `@bltmp`, local or S3 |
+| [`@blackcube/nodejs-fileprovider`](https://www.npmjs.com/package/@blackcube/nodejs-fileprovider) ([GitHub](https://github.com/blackcubeio/nodejs-fileprovider)) | the storage: the temporary system `@bltmp`, local or S3 |
 | [`@blackcube/aurelia-bridge-resumablejs`](https://www.npmjs.com/package/@blackcube/aurelia-bridge-resumablejs) ([GitHub](https://github.com/blackcubeio/aurelia-bridge-resumablejs)) | the Aurelia 2 client: `blak-upload` sends the chunks with Resumable.js and reads `finalFilename` |
 
 ## Scripts

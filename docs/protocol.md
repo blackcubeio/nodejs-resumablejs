@@ -34,5 +34,5 @@ The `POST` carries the chunk as `file`. The identifier is built by Resumable fro
   field.
 - Each request carries the headers of `@blackcube/aurelia-api` (its codecs: `Authorization`…) and `X-CSRF-Token`: the
   guards of the application read them as on any route.
-- The preview (`preview-endpoint`) is not in the port: a NestJS application gives its own route, or none — the list
-  then shows the file type icon.
+- The preview (`preview-endpoint`) is not in the port: the application gives its own route, or none — the list then
+  shows the file type icon.

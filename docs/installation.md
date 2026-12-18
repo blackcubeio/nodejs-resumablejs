@@ -3,40 +3,74 @@
 ## npm
 
 ```bash
-npm install @blackcube/nestjs-resumablejs @blackcube/nestjs-fileprovider
+npm install @blackcube/nodejs-resumablejs @blackcube/nodejs-fileprovider
 ```
 
-Peer dependencies: `@blackcube/nestjs-fileprovider` `^1.0.0`, `@nestjs/common` `^12.1.3`. The upload route reads a
-multipart body: `@nestjs/platform-express` (Multer), as any NestJS upload.
+Peer dependency: `@blackcube/nodejs-fileprovider` `^1.0.0`. The upload route reads a multipart body: under NestJS,
+`@nestjs/platform-express` (Multer), as any NestJS upload.
 
-## Import the modules
+## Build the service
 
-`FileProviderModule` once, in the root module, with a temporary system (`@bltmp` by default); `ResumableModule` in
-the module of the upload controller.
+One `FileProvider` with a temporary system (`@bltmp` by default), one `ResumableService` on it:
+
+```typescript
+import { FileProvider, FilesystemType } from '@blackcube/nodejs-fileprovider';
+import { ResumableService } from '@blackcube/nodejs-resumablejs';
+
+const fileProvider = new FileProvider({
+    filesystems: {
+        '@blfs': { type: FilesystemType.LOCAL, path: '/var/app/files' },
+        '@bltmp': { type: FilesystemType.LOCAL, path: '/var/app/runtime' },
+    },
+});
+const resumableService = new ResumableService(fileProvider);
+```
+
+See the documentation of `@blackcube/nodejs-fileprovider` for S3 and the other options.
+
+Under NestJS, both are providers of the application:
 
 ```typescript
 @Module({
-    imports: [
-        FileProviderModule.forRoot({
-            filesystems: {
-                [FileProviderAlias.Tmp]: { type: FilesystemType.Local, path: '/var/app/runtime' },
-                [FileProviderAlias.Fs]: { type: FilesystemType.Local, path: '/var/app/files' },
-            },
-        }),
-        UploadsModule,
+    controllers: [
+        UploadsController,
+    ],
+    providers: [
+        {
+            provide: FileProvider,
+            useFactory: (): FileProvider => new FileProvider({
+                filesystems: {
+                    '@blfs': {
+                        type: FilesystemType.LOCAL,
+                        path: '/var/app/files',
+                    },
+                    '@bltmp': {
+                        type: FilesystemType.LOCAL,
+                        path: '/var/app/runtime',
+                    },
+                },
+            }),
+        },
+        {
+            provide: ResumableService,
+            useFactory: (fileProvider: FileProvider): ResumableService => new ResumableService(fileProvider),
+            inject: [
+                FileProvider,
+            ],
+        },
     ],
 })
-export class AppModule {}
+export class UploadsModule {}
 ```
 
-See the documentation of `@blackcube/nestjs-fileprovider` for S3 and the options read from the configuration.
+An application that already provides its `FileProvider` keeps that one: only the `ResumableService` provider is added.
 
-## Write the controller
+## Write the routes
 
 `UploadChunk` is the application's validated input, with the four `resumable*` fields of `IResumableChunk`.
 
 ```typescript
-import { type IResumableChunkResult, ResumableModule, ResumableService } from '@blackcube/nestjs-resumablejs';
+import { type IResumableChunkResult, ResumableError, ResumableService } from '@blackcube/nodejs-resumablejs';
 
 @Controller('uploads')
 export class UploadsController {
@@ -60,20 +94,20 @@ export class UploadsController {
     /** The full name, `@bltmp/…`: 403 outside the temporary storage. */
     @Delete(':name')
     @HttpCode(HttpStatus.NO_CONTENT)
-    delete(@Param('name') name: string): Promise<void> {
-        return this.resumableService.deleteTmpFile(name);
+    async delete(@Param('name') name: string): Promise<void> {
+        try {
+            await this.resumableService.deleteTmpFile(name);
+        } catch (error: unknown) {
+            let raised = error;
+
+            if (error instanceof ResumableError) {
+                raised = new ForbiddenException(error.message);
+            }
+
+            throw raised;
+        }
     }
 }
-
-@Module({
-    imports: [
-        ResumableModule,
-    ],
-    controllers: [
-        UploadsController,
-    ],
-})
-export class UploadsModule {}
 ```
 
 Resumable.js sends more `resumable*` fields than the four the service reads (see [protocol.md](protocol.md)): a
