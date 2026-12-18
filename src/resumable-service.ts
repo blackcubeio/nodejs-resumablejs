@@ -1,20 +1,26 @@
+/**
+ * @copyright 2010-2026 Blackcube - Philippe Gaultier
+ * @license https://www.blackcube.io/license
+ * @link https://www.blackcube.io
+ */
+
 import { Readable } from 'node:stream';
-import { FileProvider } from '@blackcube/nestjs-fileprovider';
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { FileProvider } from '@blackcube/nodejs-fileprovider';
 import { cleanFilename } from './clean-filename';
 import { ChunkName, ResumableDetail } from './resumable.enums';
+import { ResumableError } from './resumable.errors';
 import type { IResumableChunk, IResumableChunkResult } from './resumable.interfaces';
 
 /**
  * THE CHUNKED UPLOAD of Resumable.js — the port of resumable's `ResumableService` (`blackcube/resumable`,
  * `src/ResumableService.php`), and of what its `ResumableUploadHandler` does without the HTTP: the chunks land in
  * `@bltmp/<identifier>/`, and once they are all there, they are assembled in `@bltmp/<clean name>` and the chunks
- * directory disappears. Everything goes through the `FileProvider`: this service never touches a disk itself.
+ * directory disappears. Everything goes through the `FileProvider` it is built with: this service never touches a
+ * disk itself.
  *
  * The routes stay the application's: they read the request, call `handleTestChunk`, `handleUploadChunk` or
  * `deleteTmpFile`, and answer. No preview (`getPreview`): nobody asks for it.
  */
-@Injectable()
 export class ResumableService {
     constructor(
         private readonly fileProvider: FileProvider,
@@ -78,11 +84,11 @@ export class ResumableService {
     async assemble(identifier: string, filename: string): Promise<string> {
         const chunkDir = this.buildChunkDir(identifier);
         const cleanName = cleanFilename(filename);
-        const prefix = `${filename}${ChunkName.Suffix}`;
+        const prefix = `${filename}${ChunkName.SUFFIX}`;
         const listing = await this.fileProvider.listContents(chunkDir);
         const chunks = listing
             .filter((entry) => {
-                return entry.isFile === true && extractBasename(entry.path).startsWith(prefix) === true;
+                return entry.type === 'file' && extractBasename(entry.path).startsWith(prefix) === true;
             })
             .map((entry) => {
                 return extractBasename(entry.path);
@@ -94,7 +100,7 @@ export class ResumableService {
 
         async function* concatenated(): AsyncGenerator<Buffer> {
             for (const chunk of chunks) {
-                const stream = await fileProvider.read(`${chunkDir}/${chunk}`);
+                const stream = await fileProvider.readStream(`${chunkDir}/${chunk}`);
 
                 for await (const piece of stream) {
                     yield piece as Buffer;
@@ -102,7 +108,7 @@ export class ResumableService {
             }
         }
 
-        await this.fileProvider.write(`${this.fileProvider.getTempAlias()}/${cleanName}`, Readable.from(concatenated()));
+        await this.fileProvider.writeStream(`${this.fileProvider.getTempAlias()}/${cleanName}`, Readable.from(concatenated()));
         await this.fileProvider.deleteDirectory(chunkDir);
 
         return cleanName;
@@ -110,13 +116,14 @@ export class ResumableService {
 
     /**
      * Deletes ONLY a file the upload left in `@bltmp`: another alias, a sub-folder or a climb is refused, as the PHP
-     * refuses them (`isTempPath`, `PathTraversalDetected`). A file already gone is no error.
+     * refuses them (`isTempPath`, `PathTraversalDetected`), with a `ResumableError` the application answers with a 403.
+     * A file already gone is no error.
      */
     async deleteTmpFile(name: string): Promise<void> {
-        const [alias, relativePath] = this.fileProvider.splitPath(name);
+        const [alias, relativePath] = this.fileProvider.extractPaths(name);
 
         if (alias !== this.fileProvider.getTempAlias() || relativePath !== cleanFilename(relativePath)) {
-            throw new ForbiddenException(ResumableDetail.NotTemporary);
+            throw new ResumableError(ResumableDetail.NOT_TEMPORARY);
         }
 
         if (await this.fileProvider.fileExists(name) === true) {
@@ -129,7 +136,7 @@ export class ResumableService {
     }
 
     private buildChunkPath(identifier: string, filename: string, chunkNumber: number): string {
-        return `${this.buildChunkDir(identifier)}/${filename}${ChunkName.Suffix}${chunkNumber}`;
+        return `${this.buildChunkDir(identifier)}/${filename}${ChunkName.SUFFIX}${chunkNumber}`;
     }
 }
 
