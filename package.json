@@ -4,6 +4,14 @@
     "description": "Blackcube NestJS Resumable.js server side: the chunks tested, received, assembled and deleted in the temporary storage of @blackcube/nestjs-fileprovider — the services of the routes, not the routes; the port of blackcube/resumable",
     "author": "Philippe Gaultier <philippe@blackcube.io>",
     "license": "BSD-3-Clause",
+    "homepage": "https://github.com/blackcubeio/nestjs-resumablejs",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/blackcubeio/nestjs-resumablejs.git"
+    },
+    "bugs": {
+        "url": "https://github.com/blackcubeio/nestjs-resumablejs/issues"
+    },
     "type": "module",
     "module": "./dist/index.es.js",
     "main": "./dist/index.cjs",
@@ -16,10 +24,13 @@
         }
     },
     "files": [
-        "dist"
+        "dist",
+        "docs",
+        "llm-doc",
+        "CHANGELOG.md"
     ],
     "devDependencies": {
-        "@blackcube/nestjs-fileprovider": "^1.0.0-rc1",
+        "@blackcube/nestjs-fileprovider": "^1.0.0",
         "@nestjs/common": "^12.1.3",
         "@nestjs/core": "^12.1.3",
         "@nestjs/testing": "^12.1.3",
@@ -36,7 +47,7 @@
         "typescript": "^6.0.3"
     },
     "peerDependencies": {
-        "@blackcube/nestjs-fileprovider": "^1.0.0-rc1",
+        "@blackcube/nestjs-fileprovider": "^1.0.0",
         "@nestjs/common": "^12.1.3"
     },
     "scripts": {
