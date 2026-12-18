@@ -1,14 +1,14 @@
-# nestjs-resumablejs — Protocol
+# nodejs-resumablejs — Protocol
 
 ## Requests of Resumable.js
 
-| Request | Fields | Route of the application | Service |
+| Request | Fields | Route of the application (NestJS) | Service |
 |---|---|---|---|
 | `GET <endpoint>` | query: `resumableChunkNumber`, `resumableChunkSize`, `resumableCurrentChunkSize`, `resumableTotalSize`, `resumableType`, `resumableIdentifier`, `resumableFilename`, `resumableRelativePath`, `resumableTotalChunks` | `@Get()`, `@Query()` | `handleTestChunk` → `true`: 200, `false`: 204 |
 | `POST <endpoint>` | multipart: the same fields, the chunk as `file` | `@Post()`, `FileInterceptor('file')` | `handleUploadChunk(chunk, file.buffer)` → JSON |
-| `DELETE <delete-endpoint>` | the full name in the path, URL-encoded | `@Delete(':name')` | `deleteTmpFile(name)` → 204, 403 |
+| `DELETE <delete-endpoint>` | the full name in the path, URL-encoded | `@Delete(':name')` | `deleteTmpFile(name)` → 204; `ResumableError` → 403 |
 
-The service reads four fields (`src/resumable.interfaces.ts:3-8`); a validated input that refuses unknown fields must
+The service reads four fields (`src/resumable.interfaces.ts:9-14`); a validated input that refuses unknown fields must
 declare the five others. Express 5 decodes `:name`: `%40bltmp%2Fcv.pdf` → `@bltmp/cv.pdf` (measured on 5.2.1).
 
 ## Statuses read by Resumable.js

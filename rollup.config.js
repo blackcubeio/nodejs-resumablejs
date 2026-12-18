@@ -18,5 +18,5 @@ export default {
             inlineDynamicImports: true
         }
     ],
-    external: [/^@nestjs\//, /^@blackcube\//, /^node:/]
+    external: [/^@blackcube\//, /^node:/]
 };

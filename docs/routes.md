@@ -1,6 +1,6 @@
 # The routes
 
-The controller is the application's: these are the calls it makes and what it answers.
+The routes are the application's: these are the calls they make and what they answer.
 
 ## Test a chunk — `GET`
 
@@ -32,8 +32,8 @@ A file of the same clean name assembled again lands on the same path.
 | Receives | the full name, `@bltmp/<name>` (a path parameter, URL-encoded by the client) |
 | Calls | `deleteTmpFile(name)` |
 | Does | deletes the file; a file already gone is no error |
-| Refuses | another alias, no alias, a sub-folder, a climb (`..`): `ForbiddenException`, `Can only delete temporary files` — 403 |
-| Answers | `204` (`@HttpCode`) |
+| Refuses | another alias, no alias, a sub-folder, a climb (`..`): `ResumableError`, `Can only delete temporary files` — the route answers 403 |
+| Answers | `204` |
 
 ## The names
 

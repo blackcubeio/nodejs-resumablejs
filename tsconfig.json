@@ -12,8 +12,6 @@
     "target": "es2022",
     "types": ["node"],
     "strict": true,
-    "emitDecoratorMetadata": true,
-    "experimentalDecorators": true,
     "rootDir": "./src",
     "declarationDir": "./dist/types"
   },
@@ -21,7 +19,6 @@
     "src"
   ],
   "exclude": [
-    "node_modules",
-    "src/**/*.spec.ts"
+    "node_modules"
   ]
 }

@@ -1,18 +1,19 @@
-import 'reflect-metadata';
+/**
+ * @copyright 2010-2026 Blackcube - Philippe Gaultier
+ * @license https://www.blackcube.io/license
+ * @link https://www.blackcube.io
+ */
+
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { text } from 'node:stream/consumers';
-import { FileProvider, FileProviderAlias, FileProviderModule, FilesystemType } from '@blackcube/nestjs-fileprovider';
-import { ForbiddenException } from '@nestjs/common';
-import { Test, type TestingModule } from '@nestjs/testing';
-import type { IResumableChunk } from './resumable.interfaces';
-import { ResumableModule } from './resumable.module';
-import { ResumableService } from './resumable.service';
+import { FileProvider, FileProviderAlias, FilesystemType } from '@blackcube/nodejs-fileprovider';
+import type { IResumableChunk } from '../src/resumable.interfaces';
+import { ResumableError } from '../src/resumable.errors';
+import { ResumableService } from '../src/resumable-service';
 
 /**
- * THE SERVICE IN A REAL APPLICATION — the global `FileProviderModule` on two local folders of a temporary root, the
- * `ResumableModule` beside it, as resumable's Cests run them: no mock.
+ * THE SERVICE ON A REAL FILE PROVIDER — two local folders of a temporary root, as resumable's Cests run them: no mock.
  */
 
 /** A chunk as Resumable.js sends it: strings. */
@@ -27,29 +28,21 @@ function buildChunk(identifier: string, filename: string, chunkNumber: number, t
 
 describe('ResumableService', () => {
     let root: string;
-    let moduleRef: TestingModule;
-    let service: ResumableService;
     let fileProvider: FileProvider;
+    let service: ResumableService;
 
     beforeEach(async () => {
         root = await mkdtemp(join(tmpdir(), 'resumable-'));
-        moduleRef = await Test.createTestingModule({
-            imports: [
-                FileProviderModule.forRoot({
-                    filesystems: {
-                        [FileProviderAlias.Tmp]: { type: FilesystemType.Local, path: join(root, 'tmp') },
-                        [FileProviderAlias.Fs]: { type: FilesystemType.Local, path: join(root, 'fs') },
-                    },
-                }),
-                ResumableModule,
-            ],
-        }).compile();
-        service = moduleRef.get(ResumableService);
-        fileProvider = moduleRef.get(FileProvider);
+        fileProvider = new FileProvider({
+            filesystems: {
+                [FileProviderAlias.TMP]: { type: FilesystemType.LOCAL, path: join(root, 'tmp') },
+                [FileProviderAlias.FS]: { type: FilesystemType.LOCAL, path: join(root, 'fs') },
+            },
+        });
+        service = new ResumableService(fileProvider);
     });
 
     afterEach(async () => {
-        await moduleRef.close();
         await rm(root, { recursive: true, force: true });
     });
 
@@ -66,7 +59,7 @@ describe('ResumableService', () => {
         const result = await service.handleUploadChunk(buildChunk('single', 'cv.pdf', 1, 1), Buffer.from('contents'));
 
         expect(result).toEqual({ complete: true, finalFilename: 'cv.pdf' });
-        expect(await text(await fileProvider.read('@bltmp/cv.pdf'))).toBe('contents');
+        expect((await fileProvider.read('@bltmp/cv.pdf')).toString()).toBe('contents');
         expect(await fileProvider.directoryExists('@bltmp/single')).toBe(false);
     });
 
@@ -81,7 +74,7 @@ describe('ResumableService', () => {
             return result.complete === false && result.finalFilename === null;
         })).toBe(true);
         expect(results[9]).toEqual({ complete: true, finalFilename: 'ordered.txt' });
-        expect(await text(await fileProvider.read('@bltmp/ordered.txt'))).toBe('[1][2][3][4][5][6][7][8][9][10]');
+        expect((await fileProvider.read('@bltmp/ordered.txt')).toString()).toBe('[1][2][3][4][5][6][7][8][9][10]');
     });
 
     it('keeps the first copy of a chunk received twice', async () => {
@@ -89,14 +82,14 @@ describe('ResumableService', () => {
         await service.handleUploadChunk(buildChunk('duplicate', 'dup.txt', 1, 2), Buffer.from('B'));
         await service.handleUploadChunk(buildChunk('duplicate', 'dup.txt', 2, 2), Buffer.from('C'));
 
-        expect(await text(await fileProvider.read('@bltmp/dup.txt'))).toBe('AC');
+        expect((await fileProvider.read('@bltmp/dup.txt')).toString()).toBe('AC');
     });
 
     it('cleans the name sent by the browser: it stays in @bltmp', async () => {
         const result = await service.handleUploadChunk(buildChunk('../../escape', '../../../etc/passwd', 1, 1), Buffer.from('contents'));
 
         expect(result).toEqual({ complete: true, finalFilename: 'etc_passwd' });
-        expect(await text(await fileProvider.read('@bltmp/etc_passwd'))).toBe('contents');
+        expect((await fileProvider.read('@bltmp/etc_passwd')).toString()).toBe('contents');
     });
 
     it('assembles only the chunks of its file', async () => {
@@ -105,7 +98,7 @@ describe('ResumableService', () => {
         await service.saveChunk('shared', 'other.txt', 1, Buffer.from('OTHER-1'));
 
         expect(await service.assemble('shared', 'wanted.txt')).toBe('wanted.txt');
-        expect(await text(await fileProvider.read('@bltmp/wanted.txt'))).toBe('WANTED-1WANTED-2');
+        expect((await fileProvider.read('@bltmp/wanted.txt')).toString()).toBe('WANTED-1WANTED-2');
     });
 
     it('deletes a temporary file, and again without error once it is gone', async () => {
@@ -122,7 +115,8 @@ describe('ResumableService', () => {
         await fileProvider.write('@bltmp/folder/kept.txt', 'contents');
 
         for (const name of ['@blfs/protected.txt', 'protected.txt', '@bltmp/../fs/protected.txt', '@bltmp/folder/kept.txt']) {
-            await expect(service.deleteTmpFile(name)).rejects.toBeInstanceOf(ForbiddenException);
+            await expect(service.deleteTmpFile(name)).rejects.toBeInstanceOf(ResumableError);
+            await expect(service.deleteTmpFile(name)).rejects.toThrow('Can only delete temporary files');
         }
 
         expect(await fileProvider.fileExists('@blfs/protected.txt')).toBe(true);

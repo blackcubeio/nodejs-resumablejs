@@ -1,42 +1,63 @@
-# nestjs-resumablejs — Integration
+# nodejs-resumablejs — Integration
 
 ## Split
 
-- Package: `ResumableModule`, `ResumableService`, `cleanFilename`. No route, no configuration.
-- `@blackcube/nestjs-fileprovider`: the temporary system (`@bltmp`), local or S3.
-- Application: imports `FileProviderModule` (root) and `ResumableModule` (module of the controller); writes the
-  controller — paths, guards, validation, statuses, Multer; moves the files it keeps out of `@bltmp`.
+- Package: `ResumableService`, `ResumableError`, `cleanFilename`. No route, no configuration, no container, no global
+  state.
+- `@blackcube/nodejs-fileprovider`: the temporary system (`@bltmp`), local or S3.
+- Application: builds one `FileProvider` and one `ResumableService` on it and keeps them (providers under NestJS, a
+  module-level instance elsewhere); writes the routes — paths, guards, validation, statuses, multipart; answers a
+  `ResumableError` with a 403; moves the files it keeps out of `@bltmp`.
 
 ## Installation
 
 ```bash
-npm install @blackcube/nestjs-resumablejs @blackcube/nestjs-fileprovider
+npm install @blackcube/nodejs-resumablejs @blackcube/nodejs-fileprovider
 ```
 
-Peers: `@blackcube/nestjs-fileprovider` ^1.0.0, `@nestjs/common` ^12.1.3 (`package.json:49-52`). The `POST` needs
-Multer: `@nestjs/platform-express`.
+Peer: `@blackcube/nodejs-fileprovider` ^1.0.0 (`package.json:44-46`). The `POST` needs a multipart parser: under
+NestJS, Multer (`@nestjs/platform-express`).
 
 ## What the application provides
 
+```typescript
+const fileProvider = new FileProvider({
+    filesystems: {
+        '@blfs': { type: FilesystemType.LOCAL, path: '/srv/app/files' },
+        '@bltmp': { type: FilesystemType.LOCAL, path: '/srv/app/tmp' },
+    },
+});
+const resumableService = new ResumableService(fileProvider);
+```
+
 | Element | Note |
 |---|---|
-| `FileProviderModule.forRoot()` / `forRootAsync()` | with the temporary alias among its filesystems |
+| the `FileProvider` | with the temporary alias among its filesystems; under NestJS a provider (`provide: FileProvider, useFactory`) |
+| the `ResumableService` | under NestJS a provider: `provide: ResumableService, useFactory: (fileProvider) => new ResumableService(fileProvider), inject: [FileProvider]` |
 | the input of the routes | the four fields of `IResumableChunk` as strings, the five others accepted |
 | `GET` | `handleTestChunk`, 200 or 204 |
-| `POST` | `FileInterceptor('file')`, `handleUploadChunk(chunk, file.buffer)` |
-| `DELETE` | `deleteTmpFile(name)`, `@HttpCode(204)`; the `ForbiddenException` answers 403 |
+| `POST` | the chunk as `file` (`FileInterceptor('file')` under NestJS), `handleUploadChunk(chunk, file.buffer)` |
+| `DELETE` | `deleteTmpFile(name)`, 204; a `ResumableError` answered 403 (`ForbiddenException` under NestJS) |
 | the move | `FileProvider.move('@bltmp/<name>', …)` when the form is posted |
 
 ## Build
 
-| Script (`package.json:53-59`) | Does |
+| Script (`package.json:47-53`) | Does |
 |---|---|
-| `npm run build` | `rimraf ./dist`, `tsc --emitDeclarationOnly`, `rollup -c` (`@nestjs/*`, `@blackcube/*`, `node:*` external): `dist/index.cjs`, `dist/index.es.js`, `dist/types/` |
+| `npm run build` | `rimraf ./dist`, `tsc --emitDeclarationOnly`, `rollup -c` (`@blackcube/*`, `node:*` external): `dist/index.cjs`, `dist/index.es.js`, `dist/types/` |
 | `npm test` | Jest in ES-module mode (`node --experimental-vm-modules`) |
 
 ## Tests
 
-- `src/resumable.service.spec.ts`: a NestJS testing module with the global `FileProviderModule` on two local folders
-  of a temporary root and `ResumableModule`, as the Cests of the PHP. No mock. On 2026-12-18: 8 passed.
+- `tests/resumable-service.spec.ts`: a real `FileProvider` on two local folders of a temporary root, as the Cests of
+  the PHP. No mock. On 2026-12-18: 8 passed.
 - The client side: `@blackcube/aurelia-bridge-resumablejs` runs its browser tests against the PHP `blackcube/resumable`,
   not against this package.
+
+## Differences of form with the PHP package
+
+| PHP | Here |
+|---|---|
+| `ResumableService` found through the container, its handlers given | `new ResumableService(fileProvider)`; the routes are the application's |
+| `InvalidArgumentException`, `PathTraversalDetected` in `deleteTmpFile` | `ResumableError` |
+| the preview (`ResumablePreviewHandler`) | not ported |
