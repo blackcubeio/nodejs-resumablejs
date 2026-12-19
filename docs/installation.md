@@ -3,10 +3,10 @@
 ## npm
 
 ```bash
-npm install @blackcube/nodejs-resumablejs @blackcube/nodejs-fileprovider
+npm install @blackcube/resumablejs @blackcube/fileprovider
 ```
 
-Peer dependency: `@blackcube/nodejs-fileprovider` `^1.0.0`. The upload route reads a multipart body: under NestJS,
+Peer dependency: `@blackcube/fileprovider` `^1.0.0`. The upload route reads a multipart body: under NestJS,
 `@nestjs/platform-express` (Multer), as any NestJS upload.
 
 ## Build the service
@@ -14,8 +14,8 @@ Peer dependency: `@blackcube/nodejs-fileprovider` `^1.0.0`. The upload route rea
 One `FileProvider` with a temporary system (`@bltmp` by default), one `ResumableService` on it:
 
 ```typescript
-import { FileProvider, FilesystemType } from '@blackcube/nodejs-fileprovider';
-import { ResumableService } from '@blackcube/nodejs-resumablejs';
+import { FileProvider, FilesystemType } from '@blackcube/fileprovider';
+import { ResumableService } from '@blackcube/resumablejs';
 
 const fileProvider = new FileProvider({
     filesystems: {
@@ -26,7 +26,7 @@ const fileProvider = new FileProvider({
 const resumableService = new ResumableService(fileProvider);
 ```
 
-See the documentation of `@blackcube/nodejs-fileprovider` for S3 and the other options.
+See the documentation of `@blackcube/fileprovider` for S3 and the other options.
 
 Under NestJS, both are providers of the application:
 
@@ -70,7 +70,7 @@ An application that already provides its `FileProvider` keeps that one: only the
 `UploadChunk` is the application's validated input, with the four `resumable*` fields of `IResumableChunk`.
 
 ```typescript
-import { type IResumableChunkResult, ResumableError, ResumableService } from '@blackcube/nodejs-resumablejs';
+import { type IResumableChunkResult, ResumableError, ResumableService } from '@blackcube/resumablejs';
 
 @Controller('uploads')
 export class UploadsController {

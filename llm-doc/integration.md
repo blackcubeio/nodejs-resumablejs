@@ -4,7 +4,7 @@
 
 - Package: `ResumableService`, `ResumableError`, `cleanFilename`. No route, no configuration, no container, no global
   state.
-- `@blackcube/nodejs-fileprovider`: the temporary system (`@bltmp`), local or S3.
+- `@blackcube/fileprovider`: the temporary system (`@bltmp`), local or S3.
 - Application: builds one `FileProvider` and one `ResumableService` on it and keeps them (providers under NestJS, a
   module-level instance elsewhere); writes the routes — paths, guards, validation, statuses, multipart; answers a
   `ResumableError` with a 403; moves the files it keeps out of `@bltmp`.
@@ -12,10 +12,10 @@
 ## Installation
 
 ```bash
-npm install @blackcube/nodejs-resumablejs @blackcube/nodejs-fileprovider
+npm install @blackcube/resumablejs @blackcube/fileprovider
 ```
 
-Peer: `@blackcube/nodejs-fileprovider` ^1.0.0 (`package.json:44-46`). The `POST` needs a multipart parser: under
+Peer: `@blackcube/fileprovider` ^1.0.0 (`package.json:44-46`). The `POST` needs a multipart parser: under
 NestJS, Multer (`@nestjs/platform-express`).
 
 ## What the application provides

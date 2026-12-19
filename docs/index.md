@@ -1,7 +1,7 @@
-# Documentation — @blackcube/nodejs-resumablejs
+# Documentation — @blackcube/resumablejs
 
 The server side of Resumable.js for a Node application — the port of `blackcube/resumable` (PHP): the chunks tested,
-received and assembled in the temporary storage of `@blackcube/nodejs-fileprovider`, the temporary file deleted on
+received and assembled in the temporary storage of `@blackcube/fileprovider`, the temporary file deleted on
 demand. The package gives the service of the routes; the routes stay the application's. No framework: the examples
 use NestJS, any Node server calls the same methods.
 
@@ -22,7 +22,7 @@ use NestJS, any Node server calls the same methods.
      deleteTmpFile('@bltmp/cv.pdf')  → deleted; ResumableError outside @bltmp: 403
             │
             ▼
-  FileProvider (@blackcube/nodejs-fileprovider), the system of @bltmp: local or S3
+  FileProvider (@blackcube/fileprovider), the system of @bltmp: local or S3
 ```
 
 Two parts:
