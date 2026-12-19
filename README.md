@@ -1,7 +1,7 @@
-# @blackcube/nodejs-resumablejs
+# @blackcube/resumablejs
 
 Node port of resumable (`blackcube/resumable`, PHP): the server side of Resumable.js, on the temporary storage of
-`@blackcube/nodejs-fileprovider`. The chunks land in `@bltmp/<identifier>/`; once they are all there, the file is
+`@blackcube/fileprovider`. The chunks land in `@bltmp/<identifier>/`; once they are all there, the file is
 assembled in `@bltmp/<clean name>` and the chunks disappear. The package gives the service of the routes, not the
 routes: the application keeps its server, its paths, its guards and its validation. No framework.
 
@@ -11,14 +11,14 @@ package.
 ## Installation
 
 ```bash
-npm install @blackcube/nodejs-resumablejs @blackcube/nodejs-fileprovider
+npm install @blackcube/resumablejs @blackcube/fileprovider
 ```
 
 ## Usage
 
 ```typescript
-import { FileProvider, FilesystemType } from '@blackcube/nodejs-fileprovider';
-import { ResumableService } from '@blackcube/nodejs-resumablejs';
+import { FileProvider, FilesystemType } from '@blackcube/fileprovider';
+import { ResumableService } from '@blackcube/resumablejs';
 
 const fileProvider = new FileProvider({
     filesystems: {

@@ -1,7 +1,7 @@
-# @blackcube/nodejs-resumablejs — LLM index
+# @blackcube/resumablejs — LLM index
 
 **Role:** the port of `blackcube/resumable` (PHP) to Node, without the HTTP and without a framework: `ResumableService`
-tests, saves and assembles the chunks of Resumable.js in the temporary storage of `@blackcube/nodejs-fileprovider`
+tests, saves and assembles the chunks of Resumable.js in the temporary storage of `@blackcube/fileprovider`
 (`@bltmp/<identifier>/<name>.part<n>`, then `@bltmp/<clean name>`), and deletes a temporary file. The routes are the
 application's: they call the service and answer. The client is `@blackcube/aurelia-bridge-resumablejs`.
 
@@ -9,14 +9,14 @@ application's: they call the service and answer. The client is `@blackcube/aurel
 
 | | |
 |---|---|
-| Package | `@blackcube/nodejs-resumablejs` |
+| Package | `@blackcube/resumablejs` |
 | Entry | the package root only; ES module and CommonJS; 5 runtime exports, 2 types (`src/index.ts:7-11`) |
 | Service | `ResumableService`, built with a `FileProvider` (`src/resumable-service.ts:24-141`) |
 | Error | `ResumableError`, the refusal of `deleteTmpFile` (`src/resumable.errors.ts:12-17`) |
 | Enums | `ChunkName`, `ResumableDetail` (`src/resumable.enums.ts:8-15`) |
 | Function | `cleanFilename(name)` (`src/clean-filename.ts:12-18`) |
 | Types | `IResumableChunk` (4 strings), `IResumableChunkResult { complete, finalFilename }` (`src/resumable.interfaces.ts:9-20`) |
-| Requires | peer `@blackcube/nodejs-fileprovider` ^1.0.0 (`package.json:44-46`) |
+| Requires | peer `@blackcube/fileprovider` ^1.0.0 (`package.json:44-46`) |
 | PHP counterpart | `blackcube/resumable` (`src/ResumableService.php`, `ResumableUploadHandler`, `ResumableDeleteHandler`) |
 | Client | `@blackcube/aurelia-bridge-resumablejs` (`blak-upload`, `AbstractUpload`) |
 | License | BSD-3-Clause |
