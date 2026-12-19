@@ -6,8 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ## [1.0.0] - 2026-12-19
 
-Initial release, published as `@blackcube/nodejs-resumablejs`. It replaces `@blackcube/nestjs-resumablejs`, published
-as `1.0.0-rc1` only: the same service, without NestJS.
+Initial release.
 
 - The port of `blackcube/resumable` (PHP), without the HTTP: `ResumableService` tests, saves and assembles the chunks
   of Resumable.js in the temporary storage of `@blackcube/nodejs-fileprovider` (`@bltmp/<identifier>/`, then
