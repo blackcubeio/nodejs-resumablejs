@@ -42,9 +42,10 @@ const resumableService = new ResumableService(fileProvider);
 
 ## Build
 
-| Script (`package.json:47-53`) | Does |
+| Script (`package.json:47-54`) | Does |
 |---|---|
 | `npm run build` | `rimraf ./dist`, `tsc --emitDeclarationOnly`, `rollup -c` (`@blackcube/*`, `node:*` external): `dist/index.cjs`, `dist/index.es.js`, `dist/types/` |
+| `npm publish` | `prepublishOnly`: `npm run build` first, so the published `dist/` is built from the published `src/` |
 | `npm test` | Jest in ES-module mode (`node --experimental-vm-modules`) |
 
 ## Tests
