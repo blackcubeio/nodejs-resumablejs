@@ -1,6 +1,6 @@
 {
     "name": "@blackcube/nodejs-resumablejs",
-    "version": "1.0.0-rc1",
+    "version": "1.0.0",
     "description": "Blackcube Resumable.js server side: the chunks tested, received, assembled and deleted in the temporary storage of @blackcube/nodejs-fileprovider — the service of the routes, not the routes; the port of blackcube/resumable",
     "author": "Philippe Gaultier <philippe@blackcube.io>",
     "license": "BSD-3-Clause",

@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-## [1.0.0]
+## [1.0.0] - 2026-12-19
 
 Initial release, published as `@blackcube/nodejs-resumablejs`. It replaces `@blackcube/nestjs-resumablejs`, published
 as `1.0.0-rc1` only: the same service, without NestJS.
