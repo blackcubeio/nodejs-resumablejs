@@ -7,7 +7,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { FileProvider, FileProviderAlias, FilesystemType } from '@blackcube/nodejs-fileprovider';
+import { FileProvider, FileProviderAlias, FilesystemType } from '@blackcube/fileprovider';
 import type { IResumableChunk } from '../src/resumable.interfaces';
 import { ResumableError } from '../src/resumable.errors';
 import { ResumableService } from '../src/resumable-service';

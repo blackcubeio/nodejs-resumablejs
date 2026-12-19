@@ -9,7 +9,7 @@ All notable changes to this project will be documented in this file.
 Initial release.
 
 - The port of `blackcube/resumable` (PHP), without the HTTP: `ResumableService` tests, saves and assembles the chunks
-  of Resumable.js in the temporary storage of `@blackcube/nodejs-fileprovider` (`@bltmp/<identifier>/`, then
+  of Resumable.js in the temporary storage of `@blackcube/fileprovider` (`@bltmp/<identifier>/`, then
   `@bltmp/<clean name>`), and deletes a temporary file; the routes stay the application's.
 - No framework: `new ResumableService(fileProvider)`; under NestJS, a provider of the application.
 - `handleTestChunk` (the `GET`: 200 or 204), `handleUploadChunk` (the `POST`: `{ complete, finalFilename }`),
@@ -19,4 +19,4 @@ Initial release.
 - Not in the port: the preview.
 - Documentation: `docs/` for developers, `llm-doc/` for LLMs, shipped in the package.
 - Tested with a real `FileProvider` on local filesystems in a temporary folder, no mock.
-- Peer dependency: `@blackcube/nodejs-fileprovider` `^1.0.0`.
+- Peer dependency: `@blackcube/fileprovider` `^1.0.0`.

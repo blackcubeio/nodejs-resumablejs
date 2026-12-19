@@ -5,7 +5,7 @@
  */
 
 import { Readable } from 'node:stream';
-import { FileProvider } from '@blackcube/nodejs-fileprovider';
+import { FileProvider } from '@blackcube/fileprovider';
 import { cleanFilename } from './clean-filename';
 import { ChunkName, ResumableDetail } from './resumable.enums';
 import { ResumableError } from './resumable.errors';

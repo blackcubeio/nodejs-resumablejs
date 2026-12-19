@@ -1,7 +1,7 @@
 {
-    "name": "@blackcube/nodejs-resumablejs",
+    "name": "@blackcube/resumablejs",
     "version": "1.0.0",
-    "description": "Blackcube Resumable.js server side: the chunks tested, received, assembled and deleted in the temporary storage of @blackcube/nodejs-fileprovider — the service of the routes, not the routes; the port of blackcube/resumable",
+    "description": "Blackcube Resumable.js server side: the chunks tested, received, assembled and deleted in the temporary storage of @blackcube/fileprovider — the service of the routes, not the routes; the port of blackcube/resumable",
     "author": "Philippe Gaultier <philippe@blackcube.io>",
     "license": "BSD-3-Clause",
     "homepage": "https://github.com/blackcubeio/nodejs-resumablejs",
@@ -30,7 +30,7 @@
         "CHANGELOG.md"
     ],
     "devDependencies": {
-        "@blackcube/nodejs-fileprovider": "^1.0.0",
+        "@blackcube/fileprovider": "^1.0.0",
         "@rollup/plugin-typescript": "^12.3.0",
         "@types/jest": "^30.0.0",
         "@types/node": "^26.6.5",
@@ -42,7 +42,7 @@
         "typescript": "^6.0.3"
     },
     "peerDependencies": {
-        "@blackcube/nodejs-fileprovider": "^1.0.0"
+        "@blackcube/fileprovider": "^1.0.0"
     },
     "scripts": {
         "clean": "rimraf ./dist",
