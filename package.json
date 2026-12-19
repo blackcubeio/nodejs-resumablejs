@@ -1,0 +1,55 @@
+{
+    "name": "@blackcube/nodejs-resumablejs",
+    "version": "1.0.0",
+    "description": "Blackcube Resumable.js server side: the chunks tested, received, assembled and deleted in the temporary storage of @blackcube/nodejs-fileprovider — the service of the routes, not the routes; the port of blackcube/resumable",
+    "author": "Philippe Gaultier <philippe@blackcube.io>",
+    "license": "BSD-3-Clause",
+    "homepage": "https://github.com/blackcubeio/nodejs-resumablejs",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/blackcubeio/nodejs-resumablejs.git"
+    },
+    "bugs": {
+        "url": "https://github.com/blackcubeio/nodejs-resumablejs/issues"
+    },
+    "type": "module",
+    "module": "./dist/index.es.js",
+    "main": "./dist/index.cjs",
+    "types": "./dist/types/index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./dist/types/index.d.ts",
+            "import": "./dist/index.es.js",
+            "require": "./dist/index.cjs"
+        }
+    },
+    "files": [
+        "dist",
+        "docs",
+        "llm-doc",
+        "CHANGELOG.md"
+    ],
+    "devDependencies": {
+        "@blackcube/nodejs-fileprovider": "^1.0.0",
+        "@rollup/plugin-typescript": "^12.3.0",
+        "@types/jest": "^30.0.0",
+        "@types/node": "^26.6.5",
+        "jest": "^30.5.2",
+        "rimraf": "^6.1.2",
+        "rollup": "^4.53.3",
+        "ts-jest": "^29.4.14",
+        "tslib": "^2.8.1",
+        "typescript": "^6.0.3"
+    },
+    "peerDependencies": {
+        "@blackcube/nodejs-fileprovider": "^1.0.0"
+    },
+    "scripts": {
+        "clean": "rimraf ./dist",
+        "build": "rollup -c",
+        "prebuild": "npm run clean && tsc --emitDeclarationOnly",
+        "build:watch": "rollup -cw",
+        "prepublishOnly": "npm run build",
+        "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js"
+    }
+}
