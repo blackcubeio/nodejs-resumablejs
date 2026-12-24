@@ -9,6 +9,14 @@ npm install @blackcube/resumablejs @blackcube/fileprovider
 Peer dependency: `@blackcube/fileprovider` `^1.0`. The upload route reads a multipart body: under NestJS,
 `@nestjs/platform-express` (Multer), as any NestJS upload.
 
+The thumbnails of the preview are made by `sharp`, an optional peer of `@blackcube/fileprovider`:
+
+```bash
+npm install sharp
+```
+
+Without it nothing is resized: an image is previewed as it is stored.
+
 ## Build the service
 
 One `FileProvider` with a temporary system (`@bltmp` by default), one `ResumableService` on it:
@@ -28,7 +36,25 @@ const resumableService = new ResumableService(fileProvider);
 
 See the documentation of `@blackcube/fileprovider` for S3 and the other options.
 
-Under NestJS, both are providers of the application:
+The previews have three options, all with a default:
+
+```typescript
+const resumableService = new ResumableService(fileProvider, {
+    thumbnailWidth: 320,                               // 200 by default
+    thumbnailHeight: 240,                              // 200 by default
+    filetypeIconAlias: '/var/app/resources/filetypes/', // the icons of @blackcube/fileprovider by default
+});
+```
+
+`filetypeIconAlias` is a folder of the disk, written with its last `/`: `<extension>.png` for each file type the
+application draws, `file.png` for the others.
+
+## Under NestJS
+
+`@blackcube/nestjs-resumablejs` gives the module (`ResumableModule.forRoot`) and an abstract controller with the four
+routes: the application extends it under its path and its guards, and writes nothing below.
+
+An application that writes its own routes provides the service itself:
 
 ```typescript
 @Module({
@@ -91,6 +117,26 @@ export class UploadsController {
         return this.resumableService.handleUploadChunk(chunk, file.buffer);
     }
 
+    /** The preview of a file, `?name=@bltmp/…`: 400 without a name, 404 when the file does not exist. */
+    @Get('preview')
+    async preview(@Query('name') name?: string, @Query('original') original?: string): Promise<StreamableFile> {
+        if (name === undefined || name === '') {
+            throw new BadRequestException();
+        }
+
+        const preview = await this.resumableService.handlePreview(name, original === '1');
+
+        if (preview === null) {
+            throw new NotFoundException();
+        }
+
+        return new StreamableFile(preview.stream, {
+            type: preview.mimeType,
+            disposition: `inline; filename="${preview.filename}"`,
+            length: preview.length,
+        });
+    }
+
     /** The full name, `@bltmp/…`: 403 outside the temporary storage. */
     @Delete(':name')
     @HttpCode(HttpStatus.NO_CONTENT)
@@ -115,6 +161,7 @@ validation that refuses unknown fields (`forbidNonWhitelisted`) must declare the
 
 ## Verifying the installation
 
-With `@blackcube/aurelia-bridge-resumablejs` on the page, `endpoint: /uploads` and
-`delete-endpoint: /uploads/__name__`: a file dropped ends in the folder of `@bltmp` under its clean name, the
-`<identifier>` folder of its chunks gone, and the value of the field reads `@bltmp/<name>`.
+With `@blackcube/aurelia-bridge-resumablejs` on the page, `endpoint: /uploads`,
+`preview-endpoint: /uploads/preview?name=__name__` and `delete-endpoint: /uploads/__name__`: a file dropped ends in
+the folder of `@bltmp` under its clean name, the `<identifier>` folder of its chunks gone, the value of the field
+reads `@bltmp/<name>`, and the list shows its thumbnail — or the icon of its type.
