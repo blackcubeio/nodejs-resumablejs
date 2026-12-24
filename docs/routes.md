@@ -25,6 +25,35 @@ The client reads `finalFilename` of the last answer: the file is `@bltmp/<finalF
 
 A file of the same clean name assembled again lands on the same path.
 
+## Preview a file — `GET`
+
+| | |
+|---|---|
+| Receives | the query: `name`, the full name of a stored file — `@bltmp/<name>`, or any other alias of the `FileProvider` —, and `original` |
+| Calls | `handlePreview(name, original === '1')` |
+| Answers | the stream of the preview, `Content-Type: <mimeType>`, `Content-Disposition: inline; filename="<filename>"`, `Content-Length: <length>` when it is told; `404` when the preview is `null`; `400` without `name` — the route's own check |
+
+What the preview is depends on the extension of the name:
+
+| File | `handlePreview` gives |
+|---|---|
+| `svg` | the file as it is, `mimeType` `image/svg+xml` |
+| `png`, `jpg`, `jpeg`, `gif`, `webp`, `avif` | a thumbnail of the size of the options (200 × 200 by default), in the format of the image; the image as it is stored when `original` is asked; `mimeType` the type of the stored file |
+| any other file that exists | the icon of its extension: a PNG, `filename` `icon.png`, `length` its size |
+| a file that does not exist, a name without an alias of the `FileProvider`, a directory | `null` |
+
+- The thumbnail covers the box: resized to fill it, the overflow cut around the centre (`cover` of
+  `@blackcube/fileprovider`). It needs `sharp`; without it the image comes as it is stored.
+- The icon is `<extension>.png` of the folder of the options (`filetypeIconAlias`), its `file.png` otherwise, then the
+  icons of `@blackcube/fileprovider`. A file without an extension, or with one that has no icon, gets `file.png`.
+- A file named as an image that is not one makes the thumbnail fail: `handlePreview` rejects, and resolves with
+  `original`.
+- The name is not encoded in `Content-Disposition` by the PHP: `été.jpg` is `filename="été.jpg"`.
+
+`getPreview(name, original)` is the step under it — the stream, the MIME type of the stored file and its name,
+whatever the file: no icon, no forced type. It rejects for a stored file whose type cannot be told — a text without a
+known extension —, as the PHP raises; `handlePreview` answers an icon for such a file.
+
 ## Delete a temporary file — `DELETE`
 
 | | |

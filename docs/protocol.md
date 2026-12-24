@@ -28,11 +28,14 @@ The `POST` carries the chunk as `file`. The identifier is built by Resumable fro
 | Option of `blak-upload` | Route |
 |---|---|
 | `endpoint: /uploads` | `GET` and `POST` |
+| `preview-endpoint: /uploads/preview?name=__name__` | `GET`: `__name__` replaced by the URL-encoded full name; the link of a file adds `&original=1` |
 | `delete-endpoint: /uploads/__name__` | `DELETE`: `__name__` replaced by the URL-encoded full name, `%40bltmp%2Fcv.pdf`, decoded by Express into `@bltmp/cv.pdf` |
 
 - The bridge reads `finalFilename` in the answer of the last chunk: without it, an error toast and nothing joins the
   field.
-- Each request carries the headers of `@blackcube/aurelia-api` (its codecs: `Authorization`…) and `X-CSRF-Token`: the
-  guards of the application read them as on any route.
-- The preview (`preview-endpoint`) is not in the port: the application gives its own route, or none — the list then
-  shows the file type icon.
+- Each request of the upload and of the deletion carries the headers of `@blackcube/aurelia-api` (its codecs:
+  `Authorization`…) and `X-CSRF-Token`: the guards of the application read them as on any route.
+- The requests of the preview are the browser's — the `fetch` of an SVG, the source of an `<img>` for any other file,
+  the link of a file: they carry the cookies of the page, not the headers of `@blackcube/aurelia-api`. A guard that
+  reads `Authorization` refuses them.
+- Without `preview-endpoint`, the list shows the file type icon of the page.

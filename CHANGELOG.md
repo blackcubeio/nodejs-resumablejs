@@ -4,6 +4,24 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- The preview, ported from `blackcube/resumable`: `getPreview(name, original)` gives the stream, the MIME type and the
+  name of a stored file — an image covered to the size of a thumbnail unless the original is asked;
+  `handlePreview(name, original)` is its `ResumablePreviewHandler` without the HTTP — an SVG under `image/svg+xml`, an
+  image as a thumbnail or as it is stored, the icon of its type for any other file, `null` for the 404.
+- `fileExists(name)`, `isImage(name)`, `isSvg(name)`.
+- Options of the service, all with a default: `new ResumableService(fileProvider, { thumbnailWidth, thumbnailHeight,
+  filetypeIconAlias })` — 200 × 200, and the icons of `@blackcube/fileprovider`. `new ResumableService(fileProvider)`
+  is unchanged.
+- File type icons: the folder of the application (`filetypeIconAlias`), then the icons of `@blackcube/fileprovider`
+  where that folder has neither the icon of the extension nor `file.png` — the PHP answers 404 there.
+- Types `IResumableOptions`, `IResumablePreview`; enums `ImageExtension`, `SvgExtension`, `ThumbnailSize`,
+  `PreviewMimeType`, `FiletypeIcon`.
+- The thumbnails need `sharp`, the optional peer of `@blackcube/fileprovider`; without it an image is previewed as it
+  is stored.
+- Tested against what the PHP measured (`tests/php-resumable-preview.json`): 88 previews of its service and 97 answers
+  of its handler, over 22 stored files.
+- The routes for NestJS are in `@blackcube/nestjs-resumablejs`.
+
 ## [1.0.0] - 2026-12-19
 
 Initial release.
