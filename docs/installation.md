@@ -6,7 +6,7 @@
 npm install @blackcube/resumablejs @blackcube/fileprovider
 ```
 
-Peer dependency: `@blackcube/fileprovider` `^1.0`. `@blackcube/php-compat` `^1.1` comes with the package. The upload
+Peer dependency: `@blackcube/fileprovider` `^1.1`. `@blackcube/php-compat` `^1.1` comes with the package. The upload
 route reads a multipart body: under NestJS, `@nestjs/platform-express` (Multer), as any NestJS upload.
 
 The thumbnails of the preview are made by `sharp`, an optional peer of `@blackcube/fileprovider`:
