@@ -7,6 +7,7 @@
 import { readFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { CacheFile, FileProvider } from '@blackcube/fileprovider';
+import { phpInteger, phpNatsort, phpStrtolower } from '@blackcube/php-compat';
 import { cleanFilename } from './clean-filename';
 import { ChunkName, FiletypeIcon, ImageExtension, PreviewMimeType, ResumableDetail, SvgExtension, ThumbnailSize } from './resumable.enums';
 import { ResumableError } from './resumable.errors';
@@ -39,20 +40,20 @@ export class ResumableService {
 
     /** The test of a chunk (`GET`): already received — the route answers 200 — or not — 204, and Resumable sends it. */
     handleTestChunk(chunk: IResumableChunk): Promise<boolean> {
-        return this.chunkExists(chunk.resumableIdentifier, cleanFilename(chunk.resumableFilename), Number.parseInt(chunk.resumableChunkNumber, 10));
+        return this.chunkExists(chunk.resumableIdentifier, cleanFilename(chunk.resumableFilename), castInteger(chunk.resumableChunkNumber));
     }
 
     /** The upload of a chunk (`POST`): saved when missing, the file assembled when the last one arrives. */
     async handleUploadChunk(chunk: IResumableChunk, contents: Buffer): Promise<IResumableChunkResult> {
         const filename = cleanFilename(chunk.resumableFilename);
-        const chunkNumber = Number.parseInt(chunk.resumableChunkNumber, 10);
+        const chunkNumber = castInteger(chunk.resumableChunkNumber);
         let finalFilename: string | null = null;
 
         if (await this.chunkExists(chunk.resumableIdentifier, filename, chunkNumber) === false) {
             await this.saveChunk(chunk.resumableIdentifier, filename, chunkNumber, contents);
         }
 
-        if (await this.isComplete(chunk.resumableIdentifier, filename, Number.parseInt(chunk.resumableTotalChunks, 10)) === true) {
+        if (await this.isComplete(chunk.resumableIdentifier, filename, Number(castInteger(chunk.resumableTotalChunks))) === true) {
             finalFilename = await this.assemble(chunk.resumableIdentifier, filename);
         }
 
@@ -84,12 +85,12 @@ export class ResumableService {
     }
 
     /** A chunk already received: Resumable skips it when resuming. `filename` is clean (`cleanFilename`). */
-    chunkExists(identifier: string, filename: string, chunkNumber: number): Promise<boolean> {
+    chunkExists(identifier: string, filename: string, chunkNumber: number | bigint): Promise<boolean> {
         return this.fileProvider.fileExists(this.buildChunkPath(identifier, filename, chunkNumber));
     }
 
     /** `filename` is clean (`cleanFilename`). */
-    async saveChunk(identifier: string, filename: string, chunkNumber: number, contents: Buffer): Promise<void> {
+    async saveChunk(identifier: string, filename: string, chunkNumber: number | bigint, contents: Buffer): Promise<void> {
         const chunkDir = this.buildChunkDir(identifier);
 
         if (await this.fileProvider.directoryExists(chunkDir) === false) {
@@ -111,25 +112,22 @@ export class ResumableService {
     }
 
     /**
-     * The chunks put end to end, in NUMERIC order (the `natsort` of the PHP: `part10` after `part9`), as one stream
-     * written to `@bltmp/<clean name>`. The chunks directory is deleted afterwards. Returns the name of the assembled
-     * file.
+     * The chunks put end to end, in the NATURAL order of their names (the `natsort` of the PHP: `part10` after `part9`),
+     * as one stream written to `@bltmp/<clean name>`. The chunks directory is deleted afterwards. Returns the name of
+     * the assembled file.
      */
     async assemble(identifier: string, filename: string): Promise<string> {
         const chunkDir = this.buildChunkDir(identifier);
         const cleanName = cleanFilename(filename);
         const prefix = `${filename}${ChunkName.SUFFIX}`;
         const listing = await this.fileProvider.listContents(chunkDir);
-        const chunks = listing
+        const chunks = phpNatsort(listing
             .filter((entry) => {
                 return entry.type === 'file' && extractBasename(entry.path).startsWith(prefix) === true;
             })
             .map((entry) => {
                 return extractBasename(entry.path);
-            })
-            .sort((left, right) => {
-                return extractChunkNumber(left, prefix) - extractChunkNumber(right, prefix);
-            });
+            }));
         const fileProvider = this.fileProvider;
 
         async function* concatenated(): AsyncGenerator<Buffer> {
@@ -149,14 +147,13 @@ export class ResumableService {
     }
 
     /**
-     * Deletes ONLY a file the upload left in `@bltmp`: another alias, a sub-folder or a climb is refused, as the PHP
-     * refuses them (`isTempPath`, `PathTraversalDetected`), with a `ResumableError` the application answers with a 403.
-     * A file already gone is no error.
+     * Deletes a file of the temporary storage, as the PHP does: a name that does not start with `@bltmp/` (`isTempPath`)
+     * is refused with a `ResumableError`; a path that climbs out of the storage is refused by the `FileProvider`, whose
+     * error comes through as it is. The application answers both with a 403: `isRefusal` tells them. A file of a
+     * sub-folder is deleted; a file already gone and a folder are no error, and nothing is deleted.
      */
     async deleteTmpFile(name: string): Promise<void> {
-        const [alias, relativePath] = this.fileProvider.extractPaths(name);
-
-        if (alias !== this.fileProvider.getTempAlias() || relativePath !== cleanFilename(relativePath)) {
+        if (this.fileProvider.isTempPath(name) === false) {
             throw new ResumableError(ResumableDetail.NOT_TEMPORARY);
         }
 
@@ -242,27 +239,35 @@ export class ResumableService {
         return `${this.fileProvider.getTempAlias()}/${cleanFilename(identifier)}`;
     }
 
-    private buildChunkPath(identifier: string, filename: string, chunkNumber: number): string {
+    private buildChunkPath(identifier: string, filename: string, chunkNumber: number | bigint): string {
         return `${this.buildChunkDir(identifier)}/${filename}${ChunkName.SUFFIX}${chunkNumber}`;
     }
 }
 
-/** The name of a path, after its last `/`. */
-function extractBasename(path: string): string {
-    return path.slice(path.lastIndexOf('/') + 1);
+/**
+ * A number Resumable.js sent, as `(int)` of the PHP casts its string: `abc` gives 0, `1abc` 1, `1e3` 1000. All its
+ * digits are kept: a number of JavaScript holds 53 bits of the 64 of the PHP.
+ */
+function castInteger(value: string): bigint {
+    return BigInt(phpInteger(value));
 }
 
-/** The extension of a path, in lower case: what follows the last `.` of its name; empty when it has none. */
+/** `basename()` of the PHP: what follows the last `/` of a path, the ones it ends with aside. */
+function extractBasename(path: string): string {
+    const trimmed = path.replace(/\/+$/, '');
+
+    return trimmed.slice(trimmed.lastIndexOf('/') + 1);
+}
+
+/**
+ * `strtolower(pathinfo($name, PATHINFO_EXTENSION))` of the PHP: what follows the last `.` of the basename, in lower
+ * case; empty when it has none.
+ */
 function extractExtension(path: string): string {
     const basename = extractBasename(path);
     const position = basename.lastIndexOf('.');
 
-    return position === -1 ? '' : basename.slice(position + 1).toLowerCase();
-}
-
-/** The number of a chunk, read after its prefix: `name.pptx.part12` → 12. */
-function extractChunkNumber(chunk: string, prefix: string): number {
-    return Number.parseInt(chunk.slice(prefix.length), 10);
+    return position === -1 ? '' : phpStrtolower(basename.slice(position + 1));
 }
 
 /** The content of an icon; `null` when it is not there. */

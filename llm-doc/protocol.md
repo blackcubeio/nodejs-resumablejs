@@ -6,7 +6,7 @@
 |---|---|---|---|
 | `GET <endpoint>` | query: `resumableChunkNumber`, `resumableChunkSize`, `resumableCurrentChunkSize`, `resumableTotalSize`, `resumableType`, `resumableIdentifier`, `resumableFilename`, `resumableRelativePath`, `resumableTotalChunks` | `@Get()`, `@Query()` | `handleTestChunk` → `true`: 200, `false`: 204 |
 | `POST <endpoint>` | multipart: the same fields, the chunk as `file` | `@Post()`, `FileInterceptor('file')` | `handleUploadChunk(chunk, file.buffer)` → JSON |
-| `DELETE <delete-endpoint>` | the full name in the path, URL-encoded | `@Delete(':name')` | `deleteTmpFile(name)` → 204; `ResumableError` → 403 |
+| `DELETE <delete-endpoint>` | the full name in the path, URL-encoded | `@Delete(':name')` | `deleteTmpFile(name)` → 204; an error `isRefusal` tells → 403 |
 
 The service reads four fields (`src/resumable.interfaces.ts:11-16`); a validated input that refuses unknown fields must
 declare the five others. Express 5 decodes `:name`: `%40bltmp%2Fcv.pdf` → `@bltmp/cv.pdf` (measured on 5.2.1).

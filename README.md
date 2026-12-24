@@ -36,8 +36,11 @@ const resumableService = new ResumableService(fileProvider);
 const exists = await resumableService.handleTestChunk(chunk);             // GET: true → 200, false → 204
 const result = await resumableService.handleUploadChunk(chunk, contents); // POST: { complete, finalFilename }
 const preview = await resumableService.handlePreview('@bltmp/cv.pdf');    // GET: { stream, mimeType, filename }, null → 404
-await resumableService.deleteTmpFile('@bltmp/cv.pdf');                     // DELETE: ResumableError outside @bltmp
+await resumableService.deleteTmpFile('@bltmp/cv.pdf');                     // DELETE: a refusal outside @bltmp, isRefusal(error) → 403
 ```
+
+The PHP is the reference: the numbers Resumable.js sends are cast as its `(int)` casts them, the chunks are assembled
+in the order of its `natsort()`, a deletion deletes and refuses what its `deleteTmpFile()` deletes and refuses.
 
 | Route | Method | |
 |---|---|---|
@@ -60,14 +63,16 @@ The routes under NestJS, and what Resumable.js sends and reads: [docs/installati
 | [`blackcube/resumable`](https://packagist.org/packages/blackcube/resumable) ([GitHub](https://github.com/blackcubeio/resumable)) | the PHP original |
 | [`@blackcube/nestjs-resumablejs`](https://www.npmjs.com/package/@blackcube/nestjs-resumablejs) ([GitHub](https://github.com/blackcubeio/nestjs-resumablejs)) | the module and the routes of this service for a NestJS application |
 | [`@blackcube/fileprovider`](https://www.npmjs.com/package/@blackcube/fileprovider) ([GitHub](https://github.com/blackcubeio/nodejs-fileprovider)) | the filesystems under aliases, the thumbnails, the file type icons |
+| [`@blackcube/php-compat`](https://www.npmjs.com/package/@blackcube/php-compat) ([GitHub](https://github.com/blackcubeio/nodejs-php-compat)) | the casts and the natural order of the PHP |
 | [`@blackcube/aurelia-bridge-resumablejs`](https://www.npmjs.com/package/@blackcube/aurelia-bridge-resumablejs) ([GitHub](https://github.com/blackcubeio/aurelia-bridge-resumablejs)) | the client, Aurelia 2 |
 | [`blackcube-resumablejs`](https://crates.io/crates/blackcube-resumablejs) ([GitHub](https://github.com/blackcubeio/rust-resumable)) | the same service in Rust |
 
 ## Tests
 
-`npm test`: a real `FileProvider` on two local folders in a temporary folder, no mock. The preview is played against
-what the PHP measured (`tests/php-resumable-preview.json`): 88 previews of its service and 97 answers of its handler,
-over 22 stored files.
+`npm test`: a real `FileProvider` on two local folders in a temporary folder, no mock. The service is played against
+what the PHP was measured to answer: its cases of the chunks, the assembly, the deletion, the names and the numbers
+(`tests/php-resumable.json`), and its preview (`tests/php-resumable-preview.json`) — 88 previews of its service and 97
+answers of its handler, over 22 stored files.
 
 ## License
 

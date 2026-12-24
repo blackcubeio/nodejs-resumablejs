@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-24
+
 - The preview, ported from `blackcube/resumable`: `getPreview(name, original)` gives the stream, the MIME type and the
   name of a stored file — an image covered to the size of a thumbnail unless the original is asked;
   `handlePreview(name, original)` is its `ResumablePreviewHandler` without the HTTP — an SVG under `image/svg+xml`, an
@@ -21,6 +23,22 @@ All notable changes to this project will be documented in this file.
 - Tested against what the PHP measured (`tests/php-resumable-preview.json`): 88 previews of its service and 97 answers
   of its handler, over 22 stored files.
 - The routes for NestJS are in `@blackcube/nestjs-resumablejs`.
+
+Aligned on the PHP, the reference — the service is now played against what `ResumableService` of `blackcube/resumable`
+was measured to answer (`tests/php-resumable.json`), and 1.0.0 answered otherwise on these edges:
+
+- `deleteTmpFile` is the one of the PHP: a name that does not start with `@bltmp/` is refused (`ResumableError`), any
+  file under it is deleted. A file in a sub-folder (`@bltmp/sub/file.txt`) is deleted — 1.0.0 refused it; `@bltmp`
+  alone is refused — 1.0.0 resolved. A path that climbs out (`@bltmp/../outside.txt`) rejects with the error of the
+  `FileProvider`, whose cause is the `PathTraversalDetected` of Flystorage — 1.0.0 raised a `ResumableError`.
+- `isRefusal(error)`: the two errors a deletion answers with a 403, as the `ResumableDeleteHandler` of the PHP catches
+  them. A route that tested `error instanceof ResumableError` tests `isRefusal(error)`. Enum `RefusalCause`.
+- The chunk number and the number of chunks are cast as `(int)` of the PHP casts them: `abc` is 0 (`.part0` — 1.0.0
+  wrote `.partNaN`), `1e3` is 1000 (1.0.0 read 1). `chunkExists` and `saveChunk` take a `number` or a `bigint`.
+- The chunks are assembled in the order of `natsort()` of the PHP: the same as before for the chunks Resumable.js
+  numbers from 1; `part-1` before `part-2`, and the chunks of a file whose name starts with `<name>.part` in between.
+- `isImage`, `isSvg` and the icon of a preview read the extension as `pathinfo()` of the PHP: `a.png/` is an image.
+- Dependency: `@blackcube/php-compat` `^1.1` (`phpInteger`, `phpNatsort`, `phpStrtolower`).
 
 ## [1.0.0] - 2026-12-19
 

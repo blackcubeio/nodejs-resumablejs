@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { FileProvider, FileProviderAlias, FilesystemType } from '@blackcube/fileprovider';
 import type { IResumableChunk } from '../src/resumable.interfaces';
-import { ResumableError } from '../src/resumable.errors';
+import { isRefusal, ResumableError } from '../src/resumable.errors';
 import { ResumableService } from '../src/resumable-service';
 
 /**
@@ -110,16 +110,43 @@ describe('ResumableService', () => {
         await expect(service.deleteTmpFile('@bltmp/todelete.txt')).resolves.toBeUndefined();
     });
 
-    it('refuses to delete outside @bltmp: another alias, no alias, a climb, a sub-folder', async () => {
+    it('refuses to delete outside @bltmp: another alias, no alias, the alias alone', async () => {
         await fileProvider.write('@blfs/protected.txt', 'contents');
-        await fileProvider.write('@bltmp/folder/kept.txt', 'contents');
 
-        for (const name of ['@blfs/protected.txt', 'protected.txt', '@bltmp/../fs/protected.txt', '@bltmp/folder/kept.txt']) {
+        for (const name of ['@blfs/protected.txt', 'protected.txt', '@bltmp']) {
             await expect(service.deleteTmpFile(name)).rejects.toBeInstanceOf(ResumableError);
             await expect(service.deleteTmpFile(name)).rejects.toThrow('Can only delete temporary files');
         }
 
         expect(await fileProvider.fileExists('@blfs/protected.txt')).toBe(true);
+    });
+
+    it('lets through the error of a path that climbs out of @bltmp: a refusal too, isRefusal tells both', async () => {
+        await fileProvider.write('@blfs/protected.txt', 'contents');
+
+        const climbing = await service.deleteTmpFile('@bltmp/../fs/protected.txt').catch((error: unknown) => {
+            return error;
+        });
+        const outside = await service.deleteTmpFile('@blfs/protected.txt').catch((error: unknown) => {
+            return error;
+        });
+
+        expect(climbing).toBeInstanceOf(Error);
+        expect(climbing).not.toBeInstanceOf(ResumableError);
+        expect(isRefusal(climbing)).toBe(true);
+        expect(isRefusal(outside)).toBe(true);
+        expect(isRefusal(new Error('another error'))).toBe(false);
+        expect(await fileProvider.fileExists('@blfs/protected.txt')).toBe(true);
+    });
+
+    it('deletes a file in a sub-folder of @bltmp, and leaves a folder as it is', async () => {
+        await fileProvider.write('@bltmp/folder/gone.txt', 'contents');
+        await fileProvider.write('@bltmp/folder/kept.txt', 'contents');
+
+        await service.deleteTmpFile('@bltmp/folder/gone.txt');
+        await service.deleteTmpFile('@bltmp/folder');
+
+        expect(await fileProvider.fileExists('@bltmp/folder/gone.txt')).toBe(false);
         expect(await fileProvider.fileExists('@bltmp/folder/kept.txt')).toBe(true);
     });
 });
