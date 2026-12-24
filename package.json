@@ -29,6 +29,9 @@
         "llm-doc",
         "CHANGELOG.md"
     ],
+    "dependencies": {
+        "@blackcube/php-compat": "^1.1"
+    },
     "devDependencies": {
         "@blackcube/fileprovider": "^1.0",
         "@rollup/plugin-typescript": "^12.3.0",

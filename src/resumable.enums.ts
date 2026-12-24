@@ -14,6 +14,14 @@ export enum ResumableDetail {
     NOT_TEMPORARY = 'Can only delete temporary files',
 }
 
+/**
+ * The causes of an error of the `FileProvider` that are a refusal — the names of the errors of Flystorage: a path that
+ * climbs out of its filesystem.
+ */
+export enum RefusalCause {
+    PATH_TRAVERSAL = 'PathTraversalDetected',
+}
+
 /** The extensions of the files previewed as images: a thumbnail, or the image itself — `IMAGE_EXTENSIONS` of the PHP. */
 export enum ImageExtension {
     PNG = 'png',
