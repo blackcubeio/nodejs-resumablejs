@@ -6,7 +6,7 @@
 npm install @blackcube/resumablejs @blackcube/fileprovider
 ```
 
-Peer dependency: `@blackcube/fileprovider` `^1.0.0`. The upload route reads a multipart body: under NestJS,
+Peer dependency: `@blackcube/fileprovider` `^1.0`. The upload route reads a multipart body: under NestJS,
 `@nestjs/platform-express` (Multer), as any NestJS upload.
 
 ## Build the service

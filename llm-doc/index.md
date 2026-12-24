@@ -16,7 +16,7 @@ application's: they call the service and answer. The client is `@blackcube/aurel
 | Enums | `ChunkName`, `ResumableDetail` (`src/resumable.enums.ts:8-15`) |
 | Function | `cleanFilename(name)` (`src/clean-filename.ts:12-18`) |
 | Types | `IResumableChunk` (4 strings), `IResumableChunkResult { complete, finalFilename }` (`src/resumable.interfaces.ts:9-20`) |
-| Requires | peer `@blackcube/fileprovider` ^1.0.0 (`package.json:44-46`) |
+| Requires | peer `@blackcube/fileprovider` ^1.0 (`package.json:44-46`) |
 | PHP counterpart | `blackcube/resumable` (`src/ResumableService.php`, `ResumableUploadHandler`, `ResumableDeleteHandler`) |
 | Client | `@blackcube/aurelia-bridge-resumablejs` (`blak-upload`, `AbstractUpload`) |
 | License | BSD-3-Clause |
