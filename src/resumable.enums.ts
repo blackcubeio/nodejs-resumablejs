@@ -15,8 +15,8 @@ export enum ResumableDetail {
 }
 
 /**
- * The causes of an error of the `FileProvider` that are a refusal — the names of the errors of Flystorage: a path that
- * climbs out of its filesystem.
+ * The name of the error of Flystorage for a path that climbs out of its filesystem.
+ * @deprecated not read any more: `isRefusal` tells it by its class, `PathTraversalDetected` of `@blackcube/fileprovider`.
  */
 export enum RefusalCause {
     PATH_TRAVERSAL = 'PathTraversalDetected',
