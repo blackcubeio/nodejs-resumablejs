@@ -13,3 +13,45 @@ export enum ChunkName {
 export enum ResumableDetail {
     NOT_TEMPORARY = 'Can only delete temporary files',
 }
+
+/**
+ * The causes of an error of the `FileProvider` that are a refusal — the names of the errors of Flystorage: a path that
+ * climbs out of its filesystem.
+ */
+export enum RefusalCause {
+    PATH_TRAVERSAL = 'PathTraversalDetected',
+}
+
+/** The extensions of the files previewed as images: a thumbnail, or the image itself — `IMAGE_EXTENSIONS` of the PHP. */
+export enum ImageExtension {
+    PNG = 'png',
+    JPG = 'jpg',
+    JPEG = 'jpeg',
+    GIF = 'gif',
+    WEBP = 'webp',
+    AVIF = 'avif',
+}
+
+/** The extensions of the files previewed as they are, under the SVG type — `SVG_EXTENSIONS` of the PHP. */
+export enum SvgExtension {
+    SVG = 'svg',
+}
+
+/** The size of a thumbnail when the application sets none, in pixels — the defaults of `ResumableConfig` in the PHP. */
+export enum ThumbnailSize {
+    WIDTH = 200,
+    HEIGHT = 200,
+}
+
+/** The types a preview is forced to: an SVG whatever its stored file is told to be, an icon. */
+export enum PreviewMimeType {
+    SVG = 'image/svg+xml',
+    ICON = 'image/png',
+}
+
+/** The file type icons: `<extension>.png` in their folder, `file.png` for the others; a preview names one `icon.png`. */
+export enum FiletypeIcon {
+    DEFAULT = 'file',
+    EXTENSION = 'png',
+    FILENAME = 'icon.png',
+}
