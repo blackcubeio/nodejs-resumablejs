@@ -107,13 +107,13 @@ export class UploadsController {
 
     /** Resumable tests a chunk before sending it: 200 when it is already there, 204 otherwise. */
     @Get()
-    async test(@Query() chunk: UploadChunk, @Res({ passthrough: true }) response: Response): Promise<void> {
+    async test(@Query() chunk: UploadChunk, @Res({ passthrough: true }) response: { status(code: number): unknown }): Promise<void> {
         response.status(await this.resumableService.handleTestChunk(chunk) === true ? HttpStatus.OK : HttpStatus.NO_CONTENT);
     }
 
     @Post()
     @UseInterceptors(FileInterceptor('file'))
-    upload(@Body() chunk: UploadChunk, @UploadedFile() file: Express.Multer.File): Promise<IResumableChunkResult> {
+    upload(@Body() chunk: UploadChunk, @UploadedFile() file: { buffer: Buffer }): Promise<IResumableChunkResult> {
         return this.resumableService.handleUploadChunk(chunk, file.buffer);
     }
 
@@ -132,7 +132,8 @@ export class UploadsController {
 
         return new StreamableFile(preview.stream, {
             type: preview.mimeType,
-            disposition: `inline; filename="${preview.filename}"`,
+            // The name as the PHP sends it: its UTF-8 bytes, that Node writes one by one.
+            disposition: Buffer.from(`inline; filename="${preview.filename}"`, 'utf8').toString('latin1'),
             length: preview.length,
         });
     }
