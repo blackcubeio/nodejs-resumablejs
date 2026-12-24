@@ -4,13 +4,19 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-## [1.1.1] - 2026-12-24
+## [1.2.0] - 2026-12-24
 
-- `isRefusal(error)` tells a path that climbs out by the class of its cause — `PathTraversalDetected`, that
-  `@blackcube/fileprovider` exports from 1.0.1 — where 1.1.0 compared the name of the class. The peer stays
-  `@blackcube/fileprovider` ^1.0: 1.0.1 at least is needed. The service and the `FileProvider` are to be loaded by the
-  same module system, both ES modules or both CommonJS.
-- Enum `RefusalCause`: deprecated, not read any more.
+A minor version: the peer `@blackcube/fileprovider` is required in `^1.1` (it was `^1.0`) — an application on
+`@blackcube/fileprovider` 1.0.0 upgrades it with this version — and an export is deprecated. Nothing is removed:
+`isRefusal` keeps its signature, and its answers where the service and the `FileProvider` are loaded by the same module
+system. Where one is `import`ed and the other `require`d, a path that climbs out is no longer told (1.1.0 told it).
+
+- Changed: the peer `@blackcube/fileprovider` is required in `^1.1`. 1.1.0 exports the `PathTraversalDetected` that
+  `isRefusal` reads; beside 1.0.0 the package does not load as an ES module.
+- Changed: `isRefusal(error)` tells a path that climbs out by the class of its cause — `error.cause instanceof
+  PathTraversalDetected` — where 1.1.0 compared the name of the class. The service and the `FileProvider` are to be
+  loaded by the same module system, both ES modules or both CommonJS.
+- Deprecated: enum `RefusalCause`, not read any more. It stays exported.
 
 ## [1.1.0] - 2026-12-24
 

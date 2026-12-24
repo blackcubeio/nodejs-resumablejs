@@ -81,7 +81,7 @@ that shares its folder come in between.
 `isRefusal(error)` is `true` for the last two rows and for no other error (`src/resumable.errors.ts:26-34`): the
 `\InvalidArgumentException` and the `PathTraversalDetected` the `ResumableDeleteHandler` of the PHP answers with a 403.
 The traversal is told by the class of the cause: `error.cause instanceof PathTraversalDetected`, the class
-`@blackcube/fileprovider` re-exports from 1.0.1 (`src/resumable.errors.ts:29-31`). Measured on the build, 2026-12-24:
+`@blackcube/fileprovider` re-exports from 1.1.0 (`src/resumable.errors.ts:29-31`). Measured on the build, 2026-12-24:
 `true` when the service and the `FileProvider` are loaded by the same module system (both ES modules, or both
 CommonJS), `false` when one is `import`ed and the other `require`d — two copies of the class. `RefusalCause` is
 deprecated: not read any more (`src/resumable.enums.ts:21-23`).
