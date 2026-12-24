@@ -4,27 +4,37 @@
  * @link https://www.blackcube.io
  */
 
+import { readFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
-import { FileProvider } from '@blackcube/fileprovider';
+import { CacheFile, FileProvider } from '@blackcube/fileprovider';
 import { cleanFilename } from './clean-filename';
-import { ChunkName, ResumableDetail } from './resumable.enums';
+import { ChunkName, FiletypeIcon, ImageExtension, PreviewMimeType, ResumableDetail, SvgExtension, ThumbnailSize } from './resumable.enums';
 import { ResumableError } from './resumable.errors';
-import type { IResumableChunk, IResumableChunkResult } from './resumable.interfaces';
+import type { IResumableChunk, IResumableChunkResult, IResumableOptions, IResumablePreview } from './resumable.interfaces';
 
 /**
  * THE CHUNKED UPLOAD of Resumable.js — the port of resumable's `ResumableService` (`blackcube/resumable`,
- * `src/ResumableService.php`), and of what its `ResumableUploadHandler` does without the HTTP: the chunks land in
+ * `src/ResumableService.php`), and of what its handlers do without the HTTP: the chunks land in
  * `@bltmp/<identifier>/`, and once they are all there, they are assembled in `@bltmp/<clean name>` and the chunks
- * directory disappears. Everything goes through the `FileProvider` it is built with: this service never touches a
- * disk itself.
+ * directory disappears; a stored file is previewed — a thumbnail, the file itself or the icon of its type.
+ * Everything goes through the `FileProvider` it is built with: this service never touches a disk itself, but to read
+ * a file type icon.
  *
- * The routes stay the application's: they read the request, call `handleTestChunk`, `handleUploadChunk` or
- * `deleteTmpFile`, and answer. No preview (`getPreview`): nobody asks for it.
+ * The routes stay the application's: they read the request, call `handleTestChunk`, `handleUploadChunk`,
+ * `handlePreview` or `deleteTmpFile`, and answer.
  */
 export class ResumableService {
+    private readonly thumbnailWidth: number;
+    private readonly thumbnailHeight: number;
+    private readonly filetypeIconAlias: string;
+
     constructor(
         private readonly fileProvider: FileProvider,
+        options: IResumableOptions = {},
     ) {
+        this.thumbnailWidth = options.thumbnailWidth ?? ThumbnailSize.WIDTH;
+        this.thumbnailHeight = options.thumbnailHeight ?? ThumbnailSize.HEIGHT;
+        this.filetypeIconAlias = options.filetypeIconAlias ?? CacheFile.FILETYPE_ICONS_PATH;
     }
 
     /** The test of a chunk (`GET`): already received — the route answers 200 — or not — 204, and Resumable sends it. */
@@ -47,6 +57,30 @@ export class ResumableService {
         }
 
         return { complete: finalFilename !== null && finalFilename !== '', finalFilename };
+    }
+
+    /**
+     * The preview of a file (`GET`) — what the `ResumablePreviewHandler` of the PHP answers, without the HTTP: an SVG as
+     * it is, under the SVG type; an image as a thumbnail, as it is stored when `original` is asked; any other file
+     * that exists as the icon of its extension, a PNG named `icon.png` whose `length` is told. `null` when the file
+     * does not exist: the route answers 404.
+     */
+    async handlePreview(name: string, original = false): Promise<IResumablePreview | null> {
+        let preview: IResumablePreview | null = null;
+
+        if (this.isSvg(name) === true) {
+            preview = await this.getPreview(name, true);
+
+            if (preview !== null) {
+                preview = { ...preview, mimeType: PreviewMimeType.SVG };
+            }
+        } else if (this.isImage(name) === true) {
+            preview = await this.getPreview(name, original);
+        } else if (await this.fileExists(name) === true) {
+            preview = await this.getFiletypeIcon(extractExtension(name));
+        }
+
+        return preview;
     }
 
     /** A chunk already received: Resumable skips it when resuming. `filename` is clean (`cleanFilename`). */
@@ -131,6 +165,79 @@ export class ResumableService {
         }
     }
 
+    /** A file that exists on a filesystem of the `FileProvider`: `false` for a name that carries none of its aliases. */
+    async fileExists(name: string): Promise<boolean> {
+        let exists = this.fileProvider.canHandle(name);
+
+        if (exists === true) {
+            exists = await this.fileProvider.fileExists(name);
+        }
+
+        return exists;
+    }
+
+    /**
+     * The preview of a file, in `@bltmp` or under any other alias: its content as a stream, the MIME type of the stored
+     * file and its name. An image is covered to the size of a thumbnail, unless `original` is asked; any other file
+     * comes as it is stored. `null` when the file does not exist.
+     */
+    async getPreview(name: string, original = false): Promise<IResumablePreview | null> {
+        let preview: IResumablePreview | null = null;
+
+        if (await this.fileExists(name) === true) {
+            const mimeType = await this.fileProvider.mimeType(name);
+            const needsThumbnail = original === false && this.isImage(name) === true;
+            let stream: Readable;
+
+            if (needsThumbnail === true) {
+                stream = await this.fileProvider.cover(this.thumbnailWidth, this.thumbnailHeight).readStream(name);
+            } else {
+                stream = await this.fileProvider.readStream(name);
+            }
+
+            preview = { stream, mimeType, filename: extractBasename(name) };
+        }
+
+        return preview;
+    }
+
+    /** An image, by its extension. */
+    isImage(name: string): boolean {
+        return (Object.values(ImageExtension) as string[]).includes(extractExtension(name));
+    }
+
+    /** An SVG, by its extension. */
+    isSvg(name: string): boolean {
+        return (Object.values(SvgExtension) as string[]).includes(extractExtension(name));
+    }
+
+    /**
+     * The icon of an extension: `<extension>.png` of the folder of the application, its `file.png` otherwise; then the
+     * ones of `@blackcube/fileprovider`, where the PHP answers a 404 for a folder that has neither.
+     */
+    private async getFiletypeIcon(extension: string): Promise<IResumablePreview | null> {
+        const paths = [
+            `${this.filetypeIconAlias}${extension}.${FiletypeIcon.EXTENSION}`,
+            `${this.filetypeIconAlias}${FiletypeIcon.DEFAULT}.${FiletypeIcon.EXTENSION}`,
+            `${CacheFile.FILETYPE_ICONS_PATH}${extension}.${FiletypeIcon.EXTENSION}`,
+            `${CacheFile.FILETYPE_ICONS_PATH}${FiletypeIcon.DEFAULT}.${FiletypeIcon.EXTENSION}`,
+        ];
+        let icon: Buffer | null = null;
+
+        for (const path of paths) {
+            if (icon === null) {
+                icon = await readIcon(path);
+            }
+        }
+
+        return icon === null ? null : {
+            stream: Readable.from([icon]),
+            mimeType: PreviewMimeType.ICON,
+            filename: FiletypeIcon.FILENAME,
+            length: icon.length,
+        };
+    }
+
     private buildChunkDir(identifier: string): string {
         return `${this.fileProvider.getTempAlias()}/${cleanFilename(identifier)}`;
     }
@@ -145,7 +252,28 @@ function extractBasename(path: string): string {
     return path.slice(path.lastIndexOf('/') + 1);
 }
 
+/** The extension of a path, in lower case: what follows the last `.` of its name; empty when it has none. */
+function extractExtension(path: string): string {
+    const basename = extractBasename(path);
+    const position = basename.lastIndexOf('.');
+
+    return position === -1 ? '' : basename.slice(position + 1).toLowerCase();
+}
+
 /** The number of a chunk, read after its prefix: `name.pptx.part12` → 12. */
 function extractChunkNumber(chunk: string, prefix: string): number {
     return Number.parseInt(chunk.slice(prefix.length), 10);
+}
+
+/** The content of an icon; `null` when it is not there. */
+async function readIcon(path: string): Promise<Buffer | null> {
+    let icon: Buffer | null = null;
+
+    try {
+        icon = await readFile(path);
+    } catch {
+        icon = null;
+    }
+
+    return icon;
 }
