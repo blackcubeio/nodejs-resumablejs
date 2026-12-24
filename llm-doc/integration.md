@@ -21,7 +21,8 @@ npm install @blackcube/resumablejs @blackcube/fileprovider
 ```
 
 Dependency, installed with the package: `@blackcube/php-compat` ^1.1 (`package.json:32-34`). Peer:
-`@blackcube/fileprovider` ^1.0 (`:48-50`). The `POST` needs a multipart parser: under NestJS, Multer
+`@blackcube/fileprovider` ^1.0 (`:48-50`) — 1.0.1 at least: it exports the `PathTraversalDetected` that `isRefusal`
+reads, absent from 1.0.0. The `POST` needs a multipart parser: under NestJS, Multer
 (`@nestjs/platform-express`). The thumbnails need `sharp` (`npm install sharp`), an optional peer of
 `@blackcube/fileprovider`: without it an image is previewed as it is stored.
 
@@ -83,7 +84,7 @@ const resumableService = new ResumableService(fileProvider, { thumbnailWidth: 20
 | `ResumableConfig` (chunk size, endpoints, thumbnail, icons) | `IResumableOptions`: the thumbnail and the icons; the chunk size and the endpoints are the client's and the routes' |
 | `InvalidArgumentException` in `deleteTmpFile` | `ResumableError` |
 | `PathTraversalDetected` of Flysystem, thrown as it is | the `cause` of the error Flystorage throws (`UnableToCheckFileExistence`, `UnableToWriteFile`) |
-| `catch (\InvalidArgumentException\|PathTraversalDetected)` in `ResumableDeleteHandler` | `isRefusal(error)` |
+| `catch (\InvalidArgumentException\|PathTraversalDetected)` in `ResumableDeleteHandler` | `isRefusal(error)`: `instanceof ResumableError`, or `error.cause instanceof PathTraversalDetected` of `@blackcube/fileprovider` — the service and the `FileProvider` loaded by the same module system |
 | `ResumablePreviewHandler` | `handlePreview`, without the HTTP: `null` for its 404, its 400 left to the route |
 | `filetypeIconAlias`, an alias of Yii | a folder of the disk |
 | 404 when the folder of the icons has neither the icon nor `file.png` | the icon of `@blackcube/fileprovider` |

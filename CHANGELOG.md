@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-24
+
+- `isRefusal(error)` tells a path that climbs out by the class of its cause — `PathTraversalDetected`, that
+  `@blackcube/fileprovider` exports from 1.0.1 — where 1.1.0 compared the name of the class. The peer stays
+  `@blackcube/fileprovider` ^1.0: 1.0.1 at least is needed. The service and the `FileProvider` are to be loaded by the
+  same module system, both ES modules or both CommonJS.
+- Enum `RefusalCause`: deprecated, not read any more.
+
 ## [1.1.0] - 2026-12-24
 
 - The preview, ported from `blackcube/resumable`: `getPreview(name, original)` gives the stream, the MIME type and the

@@ -4,7 +4,7 @@
  * @link https://www.blackcube.io
  */
 
-import { RefusalCause } from './resumable.enums';
+import { PathTraversalDetected } from '@blackcube/fileprovider';
 
 /**
  * The error of a refused deletion: the file is not in the temporary storage — another alias, no alias, the alias
@@ -26,8 +26,8 @@ export class ResumableError extends Error {
 export function isRefusal(error: unknown): error is Error {
     let refusal = error instanceof ResumableError;
 
-    if (refusal === false && error instanceof Error && error.cause instanceof Error) {
-        refusal = error.cause.constructor.name === RefusalCause.PATH_TRAVERSAL;
+    if (refusal === false && error instanceof Error) {
+        refusal = error.cause instanceof PathTraversalDetected;
     }
 
     return refusal;
