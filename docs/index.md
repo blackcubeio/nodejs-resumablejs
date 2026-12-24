@@ -23,7 +23,7 @@ gives the routes ready.
                                        → { complete: true, finalFilename: 'cv.pdf' }
      handlePreview('@bltmp/cv.pdf')  → { stream, mimeType, filename }: a thumbnail, the file, an icon
                                        null: 404
-     deleteTmpFile('@bltmp/cv.pdf')  → deleted; ResumableError outside @bltmp: 403
+     deleteTmpFile('@bltmp/cv.pdf')  → deleted; a refusal (isRefusal) outside @bltmp: 403
             │
             ▼
   FileProvider (@blackcube/fileprovider), the system of @bltmp: local or S3
@@ -50,7 +50,7 @@ Two parts:
 | Receive files from Resumable.js | routes with `handleTestChunk` (`GET`) and `handleUploadChunk` (`POST`) |
 | Show what was uploaded | `handlePreview(name, original)` on a `GET` route: a thumbnail, an SVG, the icon of the file type |
 | Read a stored file as it is, or its thumbnail, elsewhere than in a route | `getPreview(name, original)` |
-| Let the client remove a file it uploaded | `deleteTmpFile(name)` on a `DELETE` route, a `ResumableError` answered with a 403 |
+| Let the client remove a file it uploaded | `deleteTmpFile(name)` on a `DELETE` route, an error `isRefusal` tells answered with a 403 |
 | Keep the file once the form is posted | `FileProvider.move('@bltmp/<name>', '@blfs/…')` |
 | Assemble a file received in one piece | `saveChunk(identifier, name, 1, buffer)`, then `assemble(identifier, name)` |
 | Clean a name sent by a browser | `cleanFilename(name)` |
@@ -62,5 +62,6 @@ Two parts:
   application configures it. The file type icons alone are read in their folder.
 - **The temporary storage only, to write.** The chunks, the assembled file and the deletions stay in `@bltmp`; the
   application moves what it keeps. A preview reads a file under any alias of the `FileProvider`.
-- **The PHP is the reference.** The chunk paths, the clean name, the numeric order of the chunks, the refusal outside
-  `@bltmp`, what a preview answers: as in `blackcube/resumable`.
+- **The PHP is the reference.** The chunk paths, the clean name, the cast of the numbers, the natural order of the
+  chunks, what a deletion deletes and refuses, what a preview answers: as in `blackcube/resumable`, and tested against
+  what it was measured to answer (`tests/php-resumable.json`, `tests/php-resumable-preview.json`).

@@ -18,10 +18,13 @@ Resumable.js asks, before each chunk, whether the server already has it: resumin
 |---|---|
 | Receives | a multipart body: the `resumable*` fields, the chunk as `file` |
 | Calls | `handleUploadChunk(chunk, file.buffer)` |
-| Does | saves the chunk when it is missing (a chunk received twice keeps its first copy); when all `resumableTotalChunks` chunks are there, assembles them in numeric order into `@bltmp/<clean name>` and deletes the `<identifier>` folder |
+| Does | saves the chunk when it is missing (a chunk received twice keeps its first copy); when all `resumableTotalChunks` chunks are there, assembles them in the natural order of their names (`part10` after `part9`, the `natsort` of the PHP) into `@bltmp/<clean name>` and deletes the `<identifier>` folder |
 | Answers | `{ complete, finalFilename }`: `complete: false`, `finalFilename: null` until the last chunk; then `true` and the clean name |
 
 The client reads `finalFilename` of the last answer: the file is `@bltmp/<finalFilename>`.
+
+`resumableChunkNumber` and `resumableTotalChunks` are strings, cast as `(int)` of the PHP casts them: `1abc` is 1,
+`1e3` is 1000, `abc` is 0 — its chunk is `<clean name>.part0`.
 
 A file of the same clean name assembled again lands on the same path.
 
@@ -60,9 +63,14 @@ known extension —, as the PHP raises; `handlePreview` answers an icon for such
 |---|---|
 | Receives | the full name, `@bltmp/<name>` (a path parameter, URL-encoded by the client) |
 | Calls | `deleteTmpFile(name)` |
-| Does | deletes the file; a file already gone is no error |
-| Refuses | another alias, no alias, a sub-folder, a climb (`..`): `ResumableError`, `Can only delete temporary files` — the route answers 403 |
-| Answers | `204` |
+| Does | deletes the file, in a sub-folder of `@bltmp` too; a file already gone and a folder are no error, and nothing is deleted |
+| Refuses | a name that does not start with `@bltmp/` — another alias, no alias, `@bltmp` alone —: `ResumableError`, `Can only delete temporary files` |
+| Refuses | a path that climbs out of the storage (`@bltmp/../outside.txt`): the error of the `FileProvider`, whose `cause` is the `PathTraversalDetected` of Flystorage |
+| Answers | `204`; `403` for the two refusals — `isRefusal(error)` tells them; any other error is rethrown |
+
+This is `deleteTmpFile` of the PHP, and what its `ResumableDeleteHandler` catches
+(`\InvalidArgumentException|PathTraversalDetected`). The route is written out in
+[installation.md](installation.md#write-the-routes).
 
 ## The names
 
@@ -79,6 +87,6 @@ For a file received another way (a single `POST`, an import), the steps are publ
 | `chunkExists(identifier, filename, chunkNumber)` | |
 | `saveChunk(identifier, filename, chunkNumber, buffer)` | creates the `<identifier>` folder when needed |
 | `isComplete(identifier, filename, totalChunks)` | every chunk from 1 to `totalChunks`; never with 0 |
-| `assemble(identifier, filename)` | the chunks of that file, in numeric order, as one stream; the folder deleted; returns the clean name |
+| `assemble(identifier, filename)` | the chunks of that file, in the natural order of their names, as one stream; the folder deleted; returns the clean name |
 
 `filename` is clean: `saveChunk('import-1', cleanFilename(name), 1, buffer)`, then `assemble('import-1', cleanName)`.

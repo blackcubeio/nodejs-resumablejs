@@ -6,8 +6,8 @@
 npm install @blackcube/resumablejs @blackcube/fileprovider
 ```
 
-Peer dependency: `@blackcube/fileprovider` `^1.0`. The upload route reads a multipart body: under NestJS,
-`@nestjs/platform-express` (Multer), as any NestJS upload.
+Peer dependency: `@blackcube/fileprovider` `^1.0`. `@blackcube/php-compat` `^1.1` comes with the package. The upload
+route reads a multipart body: under NestJS, `@nestjs/platform-express` (Multer), as any NestJS upload.
 
 The thumbnails of the preview are made by `sharp`, an optional peer of `@blackcube/fileprovider`:
 
@@ -96,7 +96,7 @@ An application that already provides its `FileProvider` keeps that one: only the
 `UploadChunk` is the application's validated input, with the four `resumable*` fields of `IResumableChunk`.
 
 ```typescript
-import { type IResumableChunkResult, ResumableError, ResumableService } from '@blackcube/resumablejs';
+import { type IResumableChunkResult, isRefusal, ResumableService } from '@blackcube/resumablejs';
 
 @Controller('uploads')
 export class UploadsController {
@@ -138,7 +138,7 @@ export class UploadsController {
         });
     }
 
-    /** The full name, `@bltmp/…`: 403 outside the temporary storage. */
+    /** The full name, `@bltmp/…`: 403 outside the temporary storage, and for a path that climbs out of it. */
     @Delete(':name')
     @HttpCode(HttpStatus.NO_CONTENT)
     async delete(@Param('name') name: string): Promise<void> {
@@ -147,7 +147,7 @@ export class UploadsController {
         } catch (error: unknown) {
             let raised = error;
 
-            if (error instanceof ResumableError) {
+            if (isRefusal(error) === true) {
                 raised = new ForbiddenException(error.message);
             }
 
