@@ -21,8 +21,8 @@ npm install @blackcube/resumablejs @blackcube/fileprovider
 ```
 
 Dependency, installed with the package: `@blackcube/php-compat` ^1.1 (`package.json:32-34`). Peer:
-`@blackcube/fileprovider` ^1.0 (`:48-50`) — 1.0.1 at least: it exports the `PathTraversalDetected` that `isRefusal`
-reads, absent from 1.0.0. The `POST` needs a multipart parser: under NestJS, Multer
+`@blackcube/fileprovider` ^1.1 (`:48-50`) — 1.1.0 exports the `PathTraversalDetected` that `isRefusal` reads, absent
+from 1.0.0: beside 1.0.0 the package does not load as an ES module. The `POST` needs a multipart parser: under NestJS, Multer
 (`@nestjs/platform-express`). The thumbnails need `sharp` (`npm install sharp`), an optional peer of
 `@blackcube/fileprovider`: without it an image is previewed as it is stored.
 
