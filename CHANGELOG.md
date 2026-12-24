@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-24
+
 - The preview, ported from `blackcube/resumable`: `getPreview(name, original)` gives the stream, the MIME type and the
   name of a stored file — an image covered to the size of a thumbnail unless the original is asked;
   `handlePreview(name, original)` is its `ResumablePreviewHandler` without the HTTP — an SVG under `image/svg+xml`, an
