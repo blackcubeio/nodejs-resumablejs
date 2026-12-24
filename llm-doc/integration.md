@@ -15,7 +15,7 @@
 npm install @blackcube/resumablejs @blackcube/fileprovider
 ```
 
-Peer: `@blackcube/fileprovider` ^1.0.0 (`package.json:44-46`). The `POST` needs a multipart parser: under
+Peer: `@blackcube/fileprovider` ^1.0 (`package.json:44-46`). The `POST` needs a multipart parser: under
 NestJS, Multer (`@nestjs/platform-express`).
 
 ## What the application provides

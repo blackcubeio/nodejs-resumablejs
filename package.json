@@ -30,7 +30,7 @@
         "CHANGELOG.md"
     ],
     "devDependencies": {
-        "@blackcube/fileprovider": "^1.0.0",
+        "@blackcube/fileprovider": "^1.0",
         "@rollup/plugin-typescript": "^12.3.0",
         "@types/jest": "^30.0.0",
         "@types/node": "^26.6.5",
@@ -42,7 +42,7 @@
         "typescript": "^6.0.3"
     },
     "peerDependencies": {
-        "@blackcube/fileprovider": "^1.0.0"
+        "@blackcube/fileprovider": "^1.0"
     },
     "scripts": {
         "clean": "rimraf ./dist",
